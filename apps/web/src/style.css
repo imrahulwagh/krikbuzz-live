@@ -1,0 +1,233 @@
+@import "tailwindcss";
+:root {
+  background: #080e19;
+  color: #f6f9ff;
+  font:
+    16px/1.45 Inter,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  --green: #c0ff54;
+  --edge: #273347;
+}
+header {
+  border-bottom: 1px solid var(--edge);
+}
+main,
+nav {
+  width: min(1060px, 92%);
+  margin: auto;
+}
+nav,
+.row,
+strong,
+button,
+.line,
+.strip,
+h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+nav,
+.row {
+  justify-content: space-between;
+  padding: 20px 0;
+}
+strong {
+  font-size: 23px;
+  letter-spacing: -1px;
+}
+svg,
+small,
+i {
+  color: var(--green);
+}
+em,
+button {
+  background: var(--green);
+  color: #101921;
+  border-radius: 30px;
+  font-weight: 700;
+}
+em {
+  font: 800 10px system-ui;
+  padding: 4px 7px;
+  letter-spacing: 1px;
+}
+button {
+  padding: 10px 17px;
+  font-size: 14px;
+  cursor: pointer;
+  justify-content: center;
+}
+button:hover {
+  filter: brightness(0.88);
+}
+button svg {
+  color: inherit;
+}
+h1 {
+  font-weight: 700;
+  font-size: clamp(24px, 4vw, 34px);
+  letter-spacing: -1px;
+}
+small,
+label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+label,
+time,
+p,
+th,
+span {
+  color: #a9bbd2;
+}
+section,
+dialog {
+  background: #101a29;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  padding: clamp(15px, 3vw, 30px);
+  align-self: start;
+}
+.hero {
+  margin-bottom: 20px;
+  background:
+    radial-gradient(circle at 92% 30%, #3fe4de28, transparent 36%),
+    repeating-radial-gradient(
+      circle at 92% 30%,
+      transparent 0 29px,
+      #7acfe217 30px 31px
+    ),
+    #122338;
+  box-shadow: inset 360px 0 160px -100px #122338;
+}
+h2 {
+  font-size: clamp(19px, 3vw, 28px);
+  font-weight: 700;
+  margin-top: 15px;
+}
+h2 span,
+.score span {
+  font-size: clamp(15px, 2vw, 21px);
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.score {
+  font-size: clamp(54px, 10vw, 88px);
+  font-weight: 800;
+  letter-spacing: -3px;
+  line-height: 1.2;
+}
+i {
+  font-style: normal;
+}
+b {
+  color: white;
+}
+.strip {
+  flex-wrap: wrap;
+  border-top: 1px solid #ffffff26;
+  padding-top: 17px;
+  margin-top: 19px;
+  gap: 6px;
+}
+.chip {
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+  background: #263750;
+  font-weight: 700;
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+  flex: none;
+}
+[data-result="6"] {
+  background: var(--green);
+  color: #101921;
+}
+[data-result="4"] {
+  background: #66e8ff;
+  color: #101921;
+}
+[data-result="W"] {
+  background: #ff7878;
+  color: #101921;
+}
+.line {
+  border-top: 1px solid var(--edge);
+  padding: 14px 0;
+  font-size: 14px;
+  gap: 14px;
+}
+time {
+  min-width: 30px;
+}
+h3 {
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+table {
+  width: 100%;
+  font-size: 14px;
+}
+td,
+th {
+  text-align: right;
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+}
+dialog {
+  margin: auto;
+  width: min(380px, 94%);
+  color: white;
+}
+dialog::backdrop {
+  background: #000a;
+}
+form {
+  display: grid;
+  gap: 12px;
+}
+form h3 {
+  margin: 0;
+}
+form button[type="button"] {
+  background: none;
+  color: white;
+}
+input {
+  padding: 12px;
+  border: 1px solid #596a80;
+  border-radius: 10px;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .grid {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .grid section {
+    width: 100%;
+  }
+  .strip .chip {
+    width: 27px;
+    height: 27px;
+  }
+  nav {
+    padding: 13px 0;
+  }
+  strong {
+    font-size: 19px;
+  }
+}
