@@ -1,1 +1,5 @@
-{"name":"@krik/cricket-engine","private":true,"type":"module"}
+{
+  "name": "@krik/cricket-engine",
+  "private": true,
+  "type": "module"
+}

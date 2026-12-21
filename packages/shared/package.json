@@ -1,1 +1,5 @@
-{"name":"@krik/shared","private":true,"type":"module"}
+{
+  "name": "@krik/shared",
+  "private": true,
+  "type": "module"
+}
