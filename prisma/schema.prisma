@@ -38,6 +38,8 @@ model Ball {
   data       Json
   createdAt  DateTime @default(now())
   commentary String?
+  source String?
+  summary Json?
 
   @@id([matchId, seq])
 }

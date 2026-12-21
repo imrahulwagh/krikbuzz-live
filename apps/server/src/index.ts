@@ -1,3 +1,5 @@
+import { assistant, schedule } from "./assistant";
+import { fallback, type Delivery } from "./insights";
 import { chat } from "./chat";
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
@@ -22,7 +24,7 @@ app.get("/api/matches", async (_, res) =>
 );
 const matchId = "demo";
 const base = "/api/matches/demo";
-app.use(base, predictions);
+app.use(base, predictions, assistant);
 app.use(base + "/chat", chat);
 app.get(base + "/scorecard", async (_, res) => {
   const m = await db.match.findUniqueOrThrow({ where: { id: matchId } });
@@ -34,12 +36,20 @@ function history(seq: number) {
     orderBy: { seq: "asc" },
   });
 }
-function message(row: { seq: number; data: unknown; createdAt: Date }) {
+function message(row: {
+  seq: number;
+  data: unknown;
+  createdAt: Date;
+  commentary: string | null;
+  source: string | null;
+}) {
   return {
     type: "ball",
     matchId,
     seq: row.seq,
     createdAt: row.createdAt,
+    commentary: row.commentary ?? fallback(row.data as Delivery),
+    source: row.source ?? "rules",
     ...(row.data as object),
   };
 }
@@ -60,9 +70,14 @@ async function tick() {
     await settle(tx, data);
     const seq = m.seq + 1;
     await tx.match.update({ where: { id: matchId }, data: { seq, state } });
-    return tx.ball.create({ data: { matchId, seq, data } });
+    return tx.ball.create({
+      data: { matchId, seq, data, commentary: fallback(data), source: "rules" },
+    });
   });
-  if (row) await cache.publish("demo:balls", JSON.stringify(message(row)));
+  if (row) {
+    await cache.publish("demo:balls", JSON.stringify(message(row)));
+    schedule(row.seq, row.data as Delivery);
+  }
 }
 app.post(base + "/simulate", requireUser, async (_, res) => {
   if (res.locals.user.role !== "admin") return res.sendStatus(403);
@@ -117,7 +132,7 @@ await cache.connect();
 const sub = cache.duplicate();
 sub.on("error", () => log.error("Subscriber unavailable"));
 await sub.connect();
-await sub.subscribe("demo:chat", (raw) => {
+await sub.subscribe(["demo:chat", "demo:insights"], (raw) => {
   for (const ws of clients.keys())
     if (ws.readyState === WebSocket.OPEN && ws.bufferedAmount < 4000000)
       ws.send(raw);
