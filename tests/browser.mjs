@@ -33,6 +33,9 @@ try {
     await page.getByText(message, { exact: true }).waitFor({ timeout: 5000 });
     await page.reload();
     await page.getByText(message, { exact: true }).waitFor({ timeout: 5000 });
+    await page.getByRole("button", { name: "Who is the top scorer?" }).click();
+    await page.getByRole("button", { name: "Ask", exact: true }).click();
+    await page.getByText(/Delivery #/).waitFor({ timeout: 8000 });
     console.log(width, "passed");
     await page.close();
   }

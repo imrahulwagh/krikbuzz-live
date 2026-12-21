@@ -36,4 +36,5 @@ jobs:
           npm run test:contract
           node tests/browser.mjs
           node tests/chat.mjs
+          node tests/ask.mjs
           node tests/predictions.mjs

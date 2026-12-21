@@ -36,3 +36,14 @@ Ek hi fan ke do tabs se same over ki prediction aayi toh kya hoga? Database ki u
 Chat aur ball messages same WebSocket se aate hain. Client type dekhkar unko alag handle karta hai. Chat ID ball ka sequence number change nahi karti. Redis sorted set mein server time ke hisaab se pichhle 10 seconds ki requests count hoti hain. Lua script atomic hai, isliye simultaneous requests limit cross nahi kar sakti. Approval ke baad PostgreSQL mein message save hota hai aur Redis Pub/Sub sabhi connected servers ko update deta hai.
 
 The client merges history, socket messages and the POST response by database ID. On reconnect it fetches the latest 50 messages. Chat events are best effort. A Redis failure after a successful database write may delay visibility until refresh. Ball replay remains independent.
+
+## Grounding and latency
+The simulator saves a factual fallback with the ball, publishes the score, then schedules a separate asynchronous task. A model may choose one of four allowed commentary patterns. Only the server substitutes player names, events and numbers. The resulting update uses the original seq and a separate commentary message type. Model failure or invalid output keeps the rules version. This is constrained pattern selection. No arbitrary model text is rendered. A restart between commit and processing leaves the fallback in place. There is no durable retry queue yet.
+
+Ask freezes the latest committed seq and scans backwards in batches up to the innings boundary. Supported questions map to fixed statistics in insights.ts. A configured model classifies the intent, checked against the local parser. The answer always comes from deterministic statistics. Unknown qualifiers, ambiguous intents and missing data trigger a refusal. The parser has a deliberately limited English vocabulary. At innings end the server stores a headline and three distinct highlights on the final ball. The model can select candidate indices only.
+
+**Hinglish walkthrough**
+
+- Score pehle database mein save hota hai aur WebSocket se fans ko milta hai. Commentary late aaye toh bhi next ball nahi rukti.
+- Agar fan puche "Who is the top scorer?", server current innings ki last saved ball ka seq fix karta hai. Us snapshot ke batting records se maximum runs milte hain. Tie hua toh saare joint leaders dikhte hain.
+- Model ke diye hue numbers use nahi hote. Model sirf approved format ya category choose kar sakta hai. Agar provider unavailable hai toh app rules mode use karti hai. Production chat ke liye moderation unavailable ho toh message publish nahi hota.
