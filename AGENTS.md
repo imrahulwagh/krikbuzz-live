@@ -1,0 +1,1 @@
+Preserve the public HTTP and native WebSocket contract. Keep score updates independent of AI. Test sequence ordering and prediction races. Never commit credentials. Run lint, typecheck, tests and build before merging. Update PROGRESS.md with actual results. Ask before external publication or costs unless already authorized.
