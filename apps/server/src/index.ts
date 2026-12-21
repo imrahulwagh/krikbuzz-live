@@ -10,6 +10,8 @@ import {
   type State,
 } from "../../../packages/cricket-engine";
 
+import { lockedMatch, predictions, settle } from "./predictions";
+import { targetOver } from "../../../packages/cricket-engine";
 const app = express();
 app.use(helmet(), express.json({ limit: "8kb" }));
 app.use("/api/auth", auth);
@@ -19,6 +21,11 @@ app.get("/api/matches", async (_, res) =>
 );
 const matchId = "demo";
 const base = "/api/matches/demo";
+app.use(base, predictions);
+app.get(base + "/scorecard", async (_, res) => {
+  const m = await db.match.findUniqueOrThrow({ where: { id: matchId } });
+  res.json({ ...m, nextOver: targetOver(m.state as State) });
+});
 function history(seq: number) {
   return db.ball.findMany({
     where: { matchId, seq: { gt: seq } },
@@ -41,14 +48,14 @@ app.get(base + "/balls", async (req, res) => {
 });
 async function tick() {
   const row = await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Match" WHERE id='demo' FOR UPDATE`;
-    const m = await tx.match.findUniqueOrThrow({ where: { id: matchId } });
+    const m = await lockedMatch(tx);
     const last = await tx.ball.findFirst({
       where: { matchId },
       orderBy: { seq: "desc" },
     });
     if (last && Date.now() - last.createdAt.getTime() < 1500) return;
     const { state, data } = deliver(m.state as State, randomOutcome());
+    await settle(tx, data);
     const seq = m.seq + 1;
     await tx.match.update({ where: { id: matchId }, data: { seq, state } });
     return tx.ball.create({ data: { matchId, seq, data } });
@@ -116,6 +123,24 @@ await db.match.upsert({
   where: { id: matchId },
   create: { id: matchId, state: initial() },
   update: {},
+});
+// Reconstruct new counters when resuming an earlier demo snapshot.
+await db.$transaction(async (tx) => {
+  const { state } = await lockedMatch(tx);
+  const s = state as State;
+  if (s.bowlers) return;
+  const rows = await tx.ball.findMany({
+    where: { matchId },
+    orderBy: { seq: "desc" },
+  });
+  let upgraded = initial(s.cycle, s.innings, s.target);
+  for (const row of rows.reverse()) {
+    const b = row.data as ReturnType<typeof deliver>["data"];
+    if (b.innings !== s.innings || b.cycle !== s.cycle) continue;
+    upgraded.freeHit = false;
+    upgraded = deliver(upgraded, b.outcome).state;
+  }
+  await tx.match.update({ where: { id: matchId }, data: { state: upgraded } });
 });
 setInterval(() => tick().catch((err) => log.error(err)), 2000);
 server.listen(Number(process.env.PORT ?? 3000), () =>
