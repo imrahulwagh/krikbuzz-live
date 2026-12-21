@@ -1,59 +1,69 @@
 generator client {
- provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
+
 datasource db {
- provider = "postgresql"
- url = env("DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
+
 enum Role {
- fan
- admin
+  fan
+  admin
 }
+
 model User {
- id String @id @default(uuid())
- name String
- email String @unique
- passwordHash String
- role Role @default(fan)
- predictions Prediction[]
- messages ChatMessage[]
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(fan)
+  predictions  Prediction[]
+  messages     ChatMessage[]
 }
+
 model Match {
- id String @id
- seq Int @default(0)
- state Json
- balls Ball[]
- predictions Prediction[]
- messages ChatMessage[]
+  id          String        @id
+  seq         Int           @default(0)
+  state       Json
+  balls       Ball[]
+  predictions Prediction[]
+  messages    ChatMessage[]
 }
+
 model Ball {
- matchId String
- match Match @relation(fields:[matchId], references:[id])
- seq Int
- data Json
- createdAt DateTime @default(now())
- commentary String?
- @@id([matchId, seq])
+  matchId    String
+  match      Match    @relation(fields: [matchId], references: [id])
+  seq        Int
+  data       Json
+  createdAt  DateTime @default(now())
+  commentary String?
+
+  @@id([matchId, seq])
 }
+
 model Prediction {
- matchId String
- match Match @relation(fields:[matchId], references:[id])
- userId String
- user User @relation(fields:[userId], references:[id])
- cycle Int
- innings Int
- over Int
- bucket String
- points Int?
- @@id([matchId,cycle,innings,over,userId])
+  matchId String
+  match   Match  @relation(fields: [matchId], references: [id])
+  userId  String
+  user    User   @relation(fields: [userId], references: [id])
+  cycle   Int
+  innings Int
+  over    Int
+  bucket  String
+  points  Int?
+
+  @@id([matchId, cycle, innings, over, userId])
 }
+
 model ChatMessage {
- id Int @id @default(autoincrement())
- matchId String
- match Match @relation(fields:[matchId], references:[id])
- userId String
- user User @relation(fields:[userId], references:[id])
- text String
- createdAt DateTime @default(now())
- @@index([matchId,id])
+  id        Int      @id @default(autoincrement())
+  matchId   String
+  match     Match    @relation(fields: [matchId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([matchId, id])
 }

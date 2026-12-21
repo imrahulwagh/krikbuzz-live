@@ -1,1 +1,13 @@
-{"compilerOptions":{"strict":true,"target":"ES2023","module":"ESNext","moduleResolution":"Bundler","jsx":"react-jsx","noEmit":true,"skipLibCheck":true,"esModuleInterop":true},"include":["apps","packages","tests"]}
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true
+  },
+  "include": ["apps", "packages", "tests"]
+}
