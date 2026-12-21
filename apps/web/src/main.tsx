@@ -30,7 +30,13 @@ const players = [
   "A. More",
 ];
 import { FanZone } from "./FanZone";
+import { Chat, merge, type Message } from "./Chat";
 function App() {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [historyError, setHistoryError] = useState("Loading chat…");
+  function receive(m: Message) {
+    setMessages((old) => merge(old, [m]));
+  }
   const [balls, setBalls] = useState<Ball[]>([]);
   const [status, setStatus] = useState("Connecting");
   const [name, setName] = useState("");
@@ -64,10 +70,21 @@ function App() {
         );
         ws.onopen = () => {
           setStatus("Live");
+          fetch("/api/matches/demo/chat")
+            .then((r) => {
+              if (!r.ok) throw Error();
+              return r.json();
+            })
+            .then(({ messages }) => {
+              setMessages((old) => merge(old, messages));
+              setHistoryError("");
+            })
+            .catch(() => setHistoryError("Chat history unavailable."));
           delay = 500;
         };
         ws.onmessage = (e) => {
           const b = JSON.parse(e.data);
+          if (b.type === "chat") return receive(b.message);
           if (b.type !== "ball" || b.seq <= last) return;
           if (b.seq !== last + 1) return ws.close();
           last = b.seq;
@@ -196,6 +213,13 @@ function App() {
               ball={b}
               name={name}
               login={() => dialog.current?.showModal()}
+            />
+            <Chat
+              messages={messages}
+              name={name}
+              login={() => dialog.current?.showModal()}
+              receive={receive}
+              historyError={historyError}
             />
             <div className="grid gap-5 md:grid-cols-[1.45fr_1fr]">
               <section>

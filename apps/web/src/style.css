@@ -288,3 +288,40 @@ input {
     grid-template-columns: 1fr;
   }
 }
+.chat {
+  margin-bottom: 20px;
+}
+.messages {
+  max-height: 230px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.messages article {
+  border-top: 1px solid var(--edge);
+  padding: 10px 0;
+}
+.messages strong {
+  display: inline;
+  font-size: 14px;
+  letter-spacing: 0;
+  color: #7fe6f6;
+}
+.messages time {
+  font-size: 12px;
+  margin-left: 10px;
+}
+.chat form {
+  margin-top: 15px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.chat input {
+  width: 100%;
+}
+.chat button:disabled {
+  opacity: 0.6;
+}
+.chat [role="alert"] {
+  color: #ff9999;
+  margin-top: 8px;
+}
