@@ -69,3 +69,23 @@ clearTimeout(timer);
 console.log({ clients: 50, live: latency.length, maxMs: Math.max(...latency) });
 assert.equal(latency.length, 250);
 assert(Math.max(...latency) < 1000);
+// Reconnect the same logical viewer after other clients observed five balls.
+const replay = new WebSocket(
+  url.replace("http", "ws") + "/ws?matchId=demo&since=" + seq,
+);
+await new Promise((resolve, reject) => {
+  const timeout = setTimeout(() => reject(Error("Reconnect timeout")), 10000);
+  let next = seq + 1;
+  replay.on("error", reject);
+  replay.on("message", (raw) => {
+    const event = JSON.parse(raw);
+    if (event.type !== "ball") return;
+    assert.equal(event.seq, next++);
+    if (event.seq === seq + 6) {
+      clearTimeout(timeout);
+      replay.close();
+      resolve();
+    }
+  });
+});
+console.log("Replay and live handoff passed");

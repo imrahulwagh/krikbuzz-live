@@ -21,3 +21,13 @@ A socket joins the live buffer before the replay query starts. PostgreSQL suppli
 - packages/cricket-engine/index.ts — wide aur no-ball par score badhta hai, legal ball count same rehta hai. 6 legal balls se over complete hota hai.
 - apps/server/src/index.ts — pehle database commit hota hai, phir Redis event bhejta hai. Network gaya to client last seq bhejkar missed balls mangta hai.
 - apps/web/src/main.tsx — React latest delivery se score dikhata hai. Browser mein network offline karke phir online karo aur sequence recovery dekho.
+
+## Predictions and match rules
+Overs are numbered 1–20. The simulator and POST /api/matches/demo/predictions both lock the same Match row with SELECT FOR UPDATE. The lock holder reads the latest snapshot. Only the next unstarted over is eligible. An opening wide or no-ball closes entries even with zero legal deliveries. The composite key includes the demo cycle, innings, over and fan. A request can include cycle to reject stale pages. A duplicate or closed window returns 409. A malformed bucket returns 400.
+
+The final delivery and points update commit together. For the three ordered buckets the distance between predicted and actual index gives 10, 3 or 0 points. An innings ending partway through an over settles that over on its actual total. An over that never starts earns no points. GET /api/matches/demo/leaderboard shows the top 100 cumulative scores across demo cycles. The UI refreshes rankings on over and innings changes received over the socket. GET /api/matches/demo/predictions/me returns the fan's last 20 entries.
+
+The simplified simulator rotates five bowlers, with up to four overs each. Wides and no-balls are one extra each with no bat runs. Simulated dismissals are bowler wickets. Free hits prevent those dismissals. Run-outs, byes, reviews and super overs are outside this simulation.
+
+### Interview practice
+Ek hi fan ke do tabs se same over ki prediction aayi toh kya hoga? Database ki unique key ek hi entry allow karti hai. Doosri request ko 409 milta hai. Agar ball aur prediction ek saath aaye toh dono same match row ka lock lete hain. Ball pehle commit hui toh server purane over ki prediction reject karta hai.

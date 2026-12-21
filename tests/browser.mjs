@@ -23,6 +23,10 @@ try {
     await page.getByLabel("Password").fill(crypto.randomUUID());
     await page.getByText("Continue").click();
     await page.getByText("Sign out").waitFor({ timeout: 5000 });
+    await page.getByRole("button", { name: "6-10" }).click();
+    await page.getByText(/Prediction saved/).waitFor({ timeout: 4000 });
+    await page.reload();
+    await page.getByText("Sign out").waitFor({ timeout: 5000 });
     console.log(width, "passed");
     await page.close();
   }

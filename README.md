@@ -21,3 +21,8 @@ Run npm run lint, npm run typecheck and npm test. With a disposable running inst
 
 ## AI usage
 Codex generated this development checkpoint including source, tests and documentation. Runtime LLM integration remains pending. Review each module before submission.
+
+## Play a prediction
+Sign in, read the innings and over on the prediction card, then choose a bucket. Check your saved choice before the over starts. The leaderboard refreshes after scoring. Use GET /api/matches/demo/scorecard for the current state and nextOver. Submit that target with bucket via POST /api/matches/demo/predictions and a Bearer token. An example body is `{"innings":1,"over":3,"bucket":"6-10"}`.
+
+On a fresh disposable instance run `node tests/predictions.mjs` to race eight submissions and check a settled result against stored deliveries. Allow two overs. Run near the start of the first innings so the match cannot finish before the test over starts.
