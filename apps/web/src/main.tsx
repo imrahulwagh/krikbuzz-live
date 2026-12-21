@@ -3,35 +3,15 @@ import { createRoot } from "react-dom/client";
 import { Radio, Activity, X, ArrowUpRight } from "lucide-react";
 import type { deliver } from "../../../packages/cricket-engine";
 import "./style.css";
-type Ball = ReturnType<typeof deliver>["data"] & { seq: number; type: string };
-const teams = ["Mumbai Waves", "Pune Falcons"];
-const players = [
-  "A. Sharma",
-  "R. Patil",
-  "N. Shah",
-  "V. Kumar",
-  "S. Joshi",
-  "D. Singh",
-  "T. Mehta",
-  "I. Roy",
-  "H. Ali",
-  "B. Rao",
-  "J. Das",
-  "K. Kale",
-  "S. Rane",
-  "P. Jadhav",
-  "O. Gill",
-  "Y. Khan",
-  "M. Bose",
-  "A. Desai",
-  "G. Nair",
-  "R. Jain",
-  "U. Paul",
-  "A. More",
-];
+import { Ask, type Report } from "./Ask";
+type Ball = { commentary: string; source: string } & ReturnType<
+  typeof deliver
+>["data"] & { seq: number; type: string };
+import { players, teams } from "../../../packages/cricket-engine/teams";
 import { FanZone } from "./FanZone";
 import { Chat, merge, type Message } from "./Chat";
 function App() {
+  const [report, reportSet] = useState<Report | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [historyError, setHistoryError] = useState("Loading chat…");
   function receive(m: Message) {
@@ -70,6 +50,12 @@ function App() {
         );
         ws.onopen = () => {
           setStatus("Live");
+          fetch("/api/matches/demo/summary")
+            .then((r) => r.json())
+            .then((d) => {
+              if (d.summary) reportSet(d.summary);
+            })
+            .catch(() => {});
           fetch("/api/matches/demo/chat")
             .then((r) => {
               if (!r.ok) throw Error();
@@ -84,6 +70,15 @@ function App() {
         };
         ws.onmessage = (e) => {
           const b = JSON.parse(e.data);
+          if (b.type === "summary") return reportSet(b.summary);
+          if (b.type === "commentary")
+            return setBalls((old) =>
+              old.map((x) =>
+                x.seq === b.seq
+                  ? { ...x, commentary: b.commentary, source: b.source }
+                  : x,
+              ),
+            );
           if (b.type === "chat") return receive(b.message);
           if (b.type !== "ball" || b.seq <= last) return;
           if (b.seq !== last + 1) return ws.close();
@@ -214,6 +209,11 @@ function App() {
               name={name}
               login={() => dialog.current?.showModal()}
             />
+            <Ask
+              name={name}
+              login={() => dialog.current?.showModal()}
+              report={report}
+            />
             <Chat
               messages={messages}
               name={name}
@@ -233,21 +233,8 @@ function App() {
                     <div>
                       <b>{player(x.batter)}</b>
                       <p>
-                        {x.isWicket
-                          ? "Wicket"
-                          : !x.isLegal
-                            ? x.outcome === "Nb"
-                              ? "No-ball"
-                              : "Wide"
-                            : x.runs === 0
-                              ? "Dot ball"
-                              : x.runs === 6
-                                ? "Six!"
-                                : x.runs === 4
-                                  ? "Four!"
-                                  : x.runs === 1
-                                    ? "1 run"
-                                    : x.runs + " runs"}
+                        {x.commentary}{" "}
+                        {x.source === "model" && <small>AI</small>}
                       </p>
                     </div>
                     <time className="ml-auto">

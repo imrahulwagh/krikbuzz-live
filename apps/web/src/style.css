@@ -325,3 +325,38 @@ input {
   color: #ff9999;
   margin-top: 8px;
 }
+.ask {
+  margin-bottom: 20px;
+  background: linear-gradient(120deg, #132739, #101a29);
+}
+.ask form {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.prompts {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.prompts button {
+  background: #1b3749;
+  color: #9fe7fa;
+  font-size: 13px;
+  padding: 9px 13px;
+}
+.ask button:disabled {
+  opacity: 0.55;
+}
+.ask [role="status"]:not(:empty),
+.ask details {
+  padding-top: 16px;
+  line-height: 1.7;
+}
+.ask summary {
+  cursor: pointer;
+  color: var(--green);
+}
+.ask ul {
+  list-style: disc;
+  padding-left: 20px;
+}
