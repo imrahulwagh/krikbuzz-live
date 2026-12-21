@@ -29,6 +29,7 @@ const players = [
   "U. Paul",
   "A. More",
 ];
+import { FanZone } from "./FanZone";
 function App() {
   const [balls, setBalls] = useState<Ball[]>([]);
   const [status, setStatus] = useState("Connecting");
@@ -37,6 +38,15 @@ function App() {
   const [error, setError] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
+    const token = sessionStorage.getItem("token");
+    if (token)
+      fetch("/api/auth/me", { headers: { Authorization: "Bearer " + token } })
+        .then((r) => r.json())
+        .then((data) => {
+          if (sessionStorage.getItem("token") === token)
+            setName(data.user.name);
+        })
+        .catch(() => sessionStorage.removeItem("token"));
     let last = 0,
       ws: WebSocket,
       delay = 500;
@@ -146,10 +156,32 @@ function App() {
                 {b.target > 0 && (
                   <>
                     {" "}
-                    · Target <b>{b.target}</b>
+                    · Target <b>{b.target}</b>{" "}
+                    {b.requiredRate != null && (
+                      <>
+                        {" "}
+                        · Required <b>{b.requiredRate.toFixed(2)}</b>
+                      </>
+                    )}
                   </>
                 )}
               </p>
+              <p>
+                Extras <b>{b.extras ?? 0}</b> · Partnership{" "}
+                <b>{b.partnership ?? 0}</b>{" "}
+                {b.freeHit && <small>Free hit</small>}
+              </p>
+              {b.ended && (
+                <b>
+                  {!b.target
+                    ? "Innings complete"
+                    : b.totalRuns >= b.target
+                      ? "Pune Falcons win"
+                      : b.totalRuns === b.target - 1
+                        ? "Match tied"
+                        : "Mumbai Waves win"}
+                </b>
+              )}
               <div className="strip">
                 <label>OVER {b.over}</label>
                 {current
@@ -160,6 +192,11 @@ function App() {
                   ))}
               </div>
             </section>
+            <FanZone
+              ball={b}
+              name={name}
+              login={() => dialog.current?.showModal()}
+            />
             <div className="grid gap-5 md:grid-cols-[1.45fr_1fr]">
               <section>
                 <h3>
@@ -224,6 +261,33 @@ function App() {
                         </tr>
                       ) : null,
                     )}
+                  </tbody>
+                </table>
+                <h3 style={{ marginTop: 22 }}>Bowling</h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Bowler</th>
+                      <th>O</th>
+                      <th>R</th>
+                      <th>W</th>
+                      <th>Econ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {b.bowlers?.map((v, i) => (
+                      <tr key={i}>
+                        <td>{players[(2 - b.innings) * 11 + 6 + i]}</td>
+                        <td>
+                          {Math.floor(v.balls / 6)}.{v.balls % 6}
+                        </td>
+                        <td>{v.runs}</td>
+                        <td>{v.wickets}</td>
+                        <td>
+                          {v.balls ? ((v.runs * 6) / v.balls).toFixed(1) : "—"}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </section>

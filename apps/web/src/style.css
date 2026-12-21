@@ -231,3 +231,60 @@ input {
     font-size: 19px;
   }
 }
+.fan {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.fan section {
+  align-self: stretch;
+  min-width: 0;
+}
+.fan p {
+  font-size: 14px;
+}
+.fan ol {
+  max-height: 148px;
+  overflow: auto;
+}
+.fan li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--edge);
+}
+.fan li b {
+  overflow-wrap: anywhere;
+}
+.fan small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.choices {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0;
+}
+.choices button {
+  flex: 1;
+  border: 1px solid #455977;
+  color: #fff;
+  background: #1a2a40;
+  border-radius: 12px;
+  padding: 12px 0;
+}
+.choices button[aria-pressed="true"],
+.choices button:enabled:hover {
+  background: var(--green);
+  color: #101921;
+}
+.choices button:disabled {
+  cursor: default;
+}
+@media (max-width: 760px) {
+  .fan {
+    grid-template-columns: 1fr;
+  }
+}
