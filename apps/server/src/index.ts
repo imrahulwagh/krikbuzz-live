@@ -1,3 +1,4 @@
+import { chat } from "./chat";
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
 import { createServer } from "node:http";
@@ -22,6 +23,7 @@ app.get("/api/matches", async (_, res) =>
 const matchId = "demo";
 const base = "/api/matches/demo";
 app.use(base, predictions);
+app.use(base + "/chat", chat);
 app.get(base + "/scorecard", async (_, res) => {
   const m = await db.match.findUniqueOrThrow({ where: { id: matchId } });
   res.json({ ...m, nextOver: targetOver(m.state as State) });
@@ -115,6 +117,11 @@ await cache.connect();
 const sub = cache.duplicate();
 sub.on("error", () => log.error("Subscriber unavailable"));
 await sub.connect();
+await sub.subscribe("demo:chat", (raw) => {
+  for (const ws of clients.keys())
+    if (ws.readyState === WebSocket.OPEN && ws.bufferedAmount < 4000000)
+      ws.send(raw);
+});
 await sub.subscribe("demo:balls", (raw) => {
   const event = JSON.parse(raw);
   for (const ws of clients.keys()) send(ws, event);
