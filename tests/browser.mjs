@@ -27,6 +27,12 @@ try {
     await page.getByText(/Prediction saved/).waitFor({ timeout: 4000 });
     await page.reload();
     await page.getByText("Sign out").waitFor({ timeout: 5000 });
+    const message = "What a finish " + width;
+    await page.getByLabel("Chat message", { exact: true }).fill(message);
+    await page.getByRole("button", { name: "Send message" }).click();
+    await page.getByText(message, { exact: true }).waitFor({ timeout: 5000 });
+    await page.reload();
+    await page.getByText(message, { exact: true }).waitFor({ timeout: 5000 });
     console.log(width, "passed");
     await page.close();
   }

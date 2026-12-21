@@ -10,3 +10,8 @@
 - Fresh local DB runs passed. Five engine tests, lint, TypeScript and production build passed. Chromium at 320, 390 and 1440 px submitted predictions and restored sessions. Eight concurrent requests yielded one accepted prediction and seven conflicts. The test independently checked a three-point result against the actual over and leaderboard.
 - Two 50-client runs each received 250 live deliveries. Maximum delays were 43 ms and 25 ms. Second run verified ordered replay through the next live event.
 - Remaining work includes moderated chat, runtime AI, full historical scorecards, heartbeat and long replay, multi-instance testing, bonuses and hosted verification. Deployment paused by request.
+
+## 22 December • fan chat checkpoint
+- Added fan-only chat writes, public history, Redis fan-out, rolling 5/10s limit, client deduplication and local abuse rules. The optional model adapter passed mocked allow, deny and malformed-response tests. A live LLM is still unverified.
+- Eight unit tests, lint, typecheck and build passed. Integration checks verified 401, 400, 422 and 429 responses, rate recovery, saved history and socket delivery. Chromium sent and reloaded chat at 320, 390 and 1440 px. All 250 live messages reached 50 sockets with a 93 ms local maximum. Replay passed.
+- Next work includes live AI provider verification, grounded commentary and match questions. Hosting is still paused.

@@ -26,3 +26,8 @@ Codex generated this development checkpoint including source, tests and document
 Sign in, read the innings and over on the prediction card, then choose a bucket. Check your saved choice before the over starts. The leaderboard refreshes after scoring. Use GET /api/matches/demo/scorecard for the current state and nextOver. Submit that target with bucket via POST /api/matches/demo/predictions and a Bearer token. An example body is `{"innings":1,"over":3,"bucket":"6-10"}`.
 
 On a fresh disposable instance run `node tests/predictions.mjs` to race eight submissions and check a settled result against stored deliveries. Allow two overs. Run near the start of the first innings so the match cannot finish before the test over starts.
+
+## Fan chat
+GET /api/matches/demo/chat returns the latest 50 messages oldest first. POST the JSON body `{"text":"Great over!"}` with a fan Bearer token. Messages are limited to 300 characters. Five valid submission attempts per rolling ten seconds are allowed per account, including rejected content. The sixth returns 429. A rejected message returns 422. Run `node tests/chat.mjs` against a local test instance.
+
+Local development without MODERATION_URL uses a limited English and Hinglish rules filter. To enable model classification set MODERATION_URL to a trusted OpenAI-compatible chat completions endpoint, MODERATION_MODEL to its model ID and MODERATION_KEY to its server-only key when required. Only message text goes to the classifier. Use NODE_ENV=production for hosting. Production rejects messages with 503 if moderation is unavailable. Provider errors and malformed model output also prevent publication. No live provider has been validated.

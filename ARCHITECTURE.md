@@ -31,3 +31,8 @@ The simplified simulator rotates five bowlers, with up to four overs each. Wides
 
 ### Interview practice
 Ek hi fan ke do tabs se same over ki prediction aayi toh kya hoga? Database ki unique key ek hi entry allow karti hai. Doosri request ko 409 milta hai. Agar ball aur prediction ek saath aaye toh dono same match row ka lock lete hain. Ball pehle commit hui toh server purane over ki prediction reject karta hai.
+
+## Chat walkthrough
+Chat aur ball messages same WebSocket se aate hain. Client type dekhkar unko alag handle karta hai. Chat ID ball ka sequence number change nahi karti. Redis sorted set mein server time ke hisaab se pichhle 10 seconds ki requests count hoti hain. Lua script atomic hai, isliye simultaneous requests limit cross nahi kar sakti. Approval ke baad PostgreSQL mein message save hota hai aur Redis Pub/Sub sabhi connected servers ko update deta hai.
+
+The client merges history, socket messages and the POST response by database ID. On reconnect it fetches the latest 50 messages. Chat events are best effort. A Redis failure after a successful database write may delay visibility until refresh. Ball replay remains independent.
