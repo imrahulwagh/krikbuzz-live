@@ -42,3 +42,6 @@ HTTP 200 with a missing scorecard now retains the reason even with malformed opt
 
 ### Offline demo and speech input
 Lint, typecheck, 26 unit tests and build passed. Local Chromium at 320, 390 and 1440 px passed offline reload, return to live and simulated voice transcription. Physical microphone and device installation remain unverified. Local 50-client run received 250 events with 5 ms maximum, plus replay handoff.
+
+### Responsive match dashboard
+Added two themes, team shields, recent over chart, outcome animations and mobile section navigation. Passed lint, typecheck, 26 unit tests, build and Chromium 320/390/1440 including theme switching, mobile keyboard focus and offline reload. Local contract run received all 250 updates on 50 clients (9 ms maximum) and passed replay. These numbers exclude public network latency.

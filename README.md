@@ -59,3 +59,9 @@ Under Real matches, select **View scorecard** on a started game. Use the innings
 Open the built app on localhost or HTTPS and let the live demo load once. Switch off the network and reload the demo. The service worker provides the public app shell. Local storage holds up to 36 public demo deliveries with a saved time. The first connection after a reload fetches the latest window. An open tab reconnects from its last sequence. Real fixtures, sign-in, chat, predictions and answers need connectivity. Clear site data to remove the offline snapshot.
 
 Where the browser exposes speech recognition, tap **Voice question**, allow microphone access and speak in English. Review or edit the transcript before pressing **Ask**. Recognition may use the browser vendor's online service. Krikbuzz sends only the submitted text to its question endpoint. Typing remains available without microphone permission.
+
+### Reading the dashboard
+
+The shield beside each team identifies Mumbai Waves or Pune Falcons. The batting side appears first. The asterisk marks the striker during play. Partnership counts team runs since the last wicket, including extras. Each bar uses the latest cumulative over total from the recent delivery window, so the last bar can change during an over. Up to six overs appear. The chart never projects a final score.
+
+Use the sun or moon to change themes. On smaller screens, the bottom controls move keyboard focus to the corresponding section. Reduced motion disables the celebration animation. Only the simulated match has predictions, Ask and fan chat.

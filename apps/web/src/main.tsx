@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { Radio, Activity, X, ArrowUpRight } from "lucide-react";
+import { Crest, Dock, Trend } from "./Dashboard";
+import { Sun, Moon, Radio, Activity, X, ArrowUpRight } from "lucide-react";
 import type { deliver } from "../../../packages/cricket-engine";
 import "./style.css";
 import { Ask, type Report } from "./Ask";
@@ -15,7 +16,11 @@ if (
   "serviceWorker" in navigator &&
   document.querySelector('script[src^="/assets/"]')
 )
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  navigator.serviceWorker
+    .register(
+      "/sw.js?v=" + encodeURIComponent(import.meta.url.split("/").pop()!),
+    )
+    .catch(() => {});
 const snapshot = "krik-demo-v1";
 function restore(): { balls: Ball[]; time: number } | null {
   try {
@@ -28,6 +33,21 @@ function restore(): { balls: Ball[]; time: number } | null {
   return null;
 }
 function App() {
+  const [light, toggle] = useState(() => {
+    try {
+      return localStorage.getItem("theme") === "light";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = light ? "light" : "dark";
+    try {
+      localStorage.setItem("theme", document.documentElement.dataset.theme);
+    } catch {
+      /* session only */
+    }
+  }, [light]);
   const [real, setReal] = useState(location.hash === "#matches");
   useEffect(() => {
     const sync = () => setReal(location.hash === "#matches");
@@ -168,6 +188,13 @@ function App() {
             krikbuzz <em>LIVE</em>
           </strong>
           <button
+            className="mode"
+            aria-label={light ? "Use dark theme" : "Use light theme"}
+            onClick={() => toggle(!light)}
+          >
+            {light ? <Moon size={18} /> : <Sun size={18} />}
+          </button>
+          <button
             onClick={() => {
               if (name) {
                 sessionStorage.clear();
@@ -181,21 +208,23 @@ function App() {
       </header>
       <main>
         <div className="row">
-          <h1>Match centre</h1>
+          <h1>Match centre</h1>{" "}
+          <div className="switcher" aria-label="Match source" role="group">
+            <a href="#demo" aria-current={!real ? "page" : undefined}>
+              Live demo
+            </a>
+            <a href="#matches" aria-current={real ? "page" : undefined}>
+              Real matches
+            </a>
+          </div>
           {!real && <small role="status">● {status}</small>}
-        </div>
-        <div className="switcher" aria-label="Match source" role="group">
-          <a href="#demo" aria-current={!real ? "page" : undefined}>
-            Live demo
-          </a>
-          <a href="#matches" aria-current={real ? "page" : undefined}>
-            Real matches
-          </a>
         </div>
         {real ? (
           <Fixtures />
         ) : !b ? (
-          <p>Waiting for the next delivery…</p>
+          <section className="skeleton" role="status">
+            Waiting for the next delivery…
+          </section>
         ) : (
           <>
             {status !== "Live" && stamp && (
@@ -204,158 +233,177 @@ function App() {
                 Waiting for live updates
               </p>
             )}
-            <section className="hero">
-              <label>
-                T20 &nbsp; / &nbsp; DEMO MATCH {b.cycle} &nbsp; / &nbsp; INNINGS{" "}
-                {b.innings}
-              </label>
-              <h2>
-                {teams[b.innings - 1]} <span>vs {teams[2 - b.innings]}</span>
-              </h2>
-              <div aria-live="polite" className="score">
-                {b.totalRuns}
-                <i>/</i>
-                {b.wickets} <span>{b.overs} ov</span>
-              </div>
-              <p>
-                Run rate <b>{b.runRate.toFixed(2)}</b>{" "}
-                {b.target > 0 && (
-                  <>
-                    {" "}
-                    · Target <b>{b.target}</b>{" "}
-                    {b.requiredRate != null && (
+            <div className="dashboard">
+              <div className="primary">
+                {" "}
+                <section className="hero">
+                  <label>
+                    T20 &nbsp; / &nbsp; DEMO MATCH {b.cycle} &nbsp; / &nbsp;
+                    INNINGS {b.innings}
+                  </label>
+                  <h2>
+                    <Crest wave={b.innings === 1} />
+                    {teams[b.innings - 1]} <span>vs</span>
+                    <Crest wave={b.innings === 2} />
+                    {teams[2 - b.innings]}
+                  </h2>
+                  <div aria-live="polite" className="score">
+                    {b.totalRuns}
+                    <i>/</i>
+                    {b.wickets} <span>{b.overs} ov</span>
+                  </div>
+                  <p>
+                    Run rate <b>{b.runRate.toFixed(2)}</b>{" "}
+                    {b.target > 0 && (
                       <>
                         {" "}
-                        · Required <b>{b.requiredRate.toFixed(2)}</b>
+                        · Target <b>{b.target}</b>{" "}
+                        {b.requiredRate != null && (
+                          <>
+                            {" "}
+                            · Required <b>{b.requiredRate.toFixed(2)}</b>
+                          </>
+                        )}
                       </>
                     )}
-                  </>
-                )}
-              </p>
-              <p>
-                Extras <b>{b.extras ?? 0}</b> · Partnership{" "}
-                <b>{b.partnership ?? 0}</b>{" "}
-                {b.freeHit && <small>Free hit</small>}
-              </p>
-              {b.ended && (
-                <b>
-                  {!b.target
-                    ? "Innings complete"
-                    : b.totalRuns >= b.target
-                      ? "Pune Falcons win"
-                      : b.totalRuns === b.target - 1
-                        ? "Match tied"
-                        : "Mumbai Waves win"}
-                </b>
-              )}
-              <div className="strip">
-                <label>OVER {b.over}</label>
-                {current
-                  .filter((x) => x.over === b.over)
-                  .reverse()
-                  .map((x) => (
-                    <Chip key={x.seq} ball={x} />
-                  ))}
-              </div>
-            </section>
-            <FanZone
-              ball={b}
-              name={name}
-              login={() => dialog.current?.showModal()}
-            />
-            <Ask
-              name={name}
-              login={() => dialog.current?.showModal()}
-              report={report}
-            />
-            <Chat
-              messages={messages}
-              name={name}
-              login={() => dialog.current?.showModal()}
-              receive={receive}
-              historyError={historyError}
-            />
-            <div className="grid gap-5 md:grid-cols-[1.45fr_1fr]">
-              <section>
-                <h3>
-                  <Activity size={19} /> Ball by ball
-                </h3>
-                {current.slice(0, 10).map((x) => (
-                  <div className="line" key={x.seq}>
-                    <time>{x.overs}</time>
-                    <Chip ball={x} />
-                    <div>
-                      <b>{player(x.batter)}</b>
-                      <p>
-                        {x.commentary}{" "}
-                        {x.source === "model" && <small>AI</small>}
-                      </p>
-                    </div>
-                    <time className="ml-auto">
-                      {x.totalRuns}/{x.wickets}
-                    </time>
+                  </p>
+                  <p>
+                    Extras <b>{b.extras ?? 0}</b> · Partnership{" "}
+                    <b>{b.partnership ?? 0}</b>{" "}
+                    {b.freeHit && <small>Free hit</small>}
+                  </p>
+                  {b.ended && (
+                    <b>
+                      {!b.target
+                        ? "Innings complete"
+                        : b.totalRuns >= b.target
+                          ? "Pune Falcons win"
+                          : b.totalRuns === b.target - 1
+                            ? "Match tied"
+                            : "Mumbai Waves win"}
+                    </b>
+                  )}
+                  <div className="strip">
+                    <label>OVER {b.over}</label>
+                    {current
+                      .filter((x) => x.over === b.over)
+                      .reverse()
+                      .map((x) => (
+                        <Chip key={x.seq} ball={x} />
+                      ))}
+                    <b className="over-total">{b.overRuns} runs</b>
                   </div>
-                ))}
-              </section>
-              <section>
-                <h3>Batting scorecard</h3>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Batter</th>
-                      <th>R</th>
-                      <th>B</th>
-                      <th>SR</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {b.batters.map((v, i) =>
-                      v.balls || i === b.striker || i === b.partner ? (
+                  {status === "Live" && ["W", "4", "6"].includes(b.outcome) && (
+                    <div key={b.seq} data-result={b.outcome} className="moment">
+                      {b.isWicket ? "WICKET" : b.runs === 6 ? "SIX" : "FOUR"}
+                    </div>
+                  )}
+                </section>
+                <section className="card">
+                  <h3>Batting scorecard</h3>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Batter</th>
+                        <th>R</th>
+                        <th>B</th>
+                        <th>SR</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {b.batters.map((v, i) =>
+                        v.balls || i === b.striker || i === b.partner ? (
+                          <tr key={i}>
+                            <td>
+                              {player(i)}
+                              {!b.ended && i === b.striker ? " *" : ""}
+                            </td>
+                            <td>{v.runs}</td>
+                            <td>{v.balls}</td>
+                            <td>
+                              {v.balls
+                                ? ((100 * v.runs) / v.balls).toFixed(1)
+                                : "—"}
+                            </td>
+                          </tr>
+                        ) : null,
+                      )}
+                    </tbody>
+                  </table>
+                  <h3 style={{ marginTop: 22 }}>Bowling</h3>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Bowler</th>
+                        <th>O</th>
+                        <th>R</th>
+                        <th>W</th>
+                        <th>Econ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {b.bowlers?.map((v, i) => (
                         <tr key={i}>
+                          <td>{players[(2 - b.innings) * 11 + 6 + i]}</td>
                           <td>
-                            {player(i)}
-                            {i === b.striker ? " *" : ""}
+                            {Math.floor(v.balls / 6)}.{v.balls % 6}
                           </td>
                           <td>{v.runs}</td>
-                          <td>{v.balls}</td>
+                          <td>{v.wickets}</td>
                           <td>
                             {v.balls
-                              ? ((100 * v.runs) / v.balls).toFixed(1)
+                              ? ((v.runs * 6) / v.balls).toFixed(1)
                               : "—"}
                           </td>
                         </tr>
-                      ) : null,
-                    )}
-                  </tbody>
-                </table>
-                <h3 style={{ marginTop: 22 }}>Bowling</h3>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Bowler</th>
-                      <th>O</th>
-                      <th>R</th>
-                      <th>W</th>
-                      <th>Econ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {b.bowlers?.map((v, i) => (
-                      <tr key={i}>
-                        <td>{players[(2 - b.innings) * 11 + 6 + i]}</td>
-                        <td>
-                          {Math.floor(v.balls / 6)}.{v.balls % 6}
-                        </td>
-                        <td>{v.runs}</td>
-                        <td>{v.wickets}</td>
-                        <td>
-                          {v.balls ? ((v.runs * 6) / v.balls).toFixed(1) : "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </section>
+                      ))}
+                    </tbody>
+                  </table>
+                  <Trend balls={current} />
+                </section>
+                <section>
+                  <h3>
+                    <Activity size={19} /> Ball by ball
+                  </h3>
+                  {current.slice(0, 10).map((x) => (
+                    <div className="line" key={x.seq}>
+                      <time>{x.overs}</time>
+                      <Chip ball={x} />
+                      <div>
+                        <b>{player(x.batter)}</b>
+                        <p>
+                          {x.commentary}{" "}
+                          {x.source === "model" && <small>AI</small>}
+                        </p>
+                      </div>
+                      <time className="ml-auto">
+                        {x.totalRuns}/{x.wickets}
+                      </time>
+                    </div>
+                  ))}
+                </section>
+              </div>
+              <aside>
+                {" "}
+                <FanZone
+                  ball={b}
+                  name={name}
+                  login={() => dialog.current?.showModal()}
+                />
+                <Ask
+                  name={name}
+                  login={() => dialog.current?.showModal()}
+                  report={report}
+                />
+                <Chat
+                  messages={messages}
+                  name={name}
+                  login={() => dialog.current?.showModal()}
+                  receive={receive}
+                  historyError={historyError}
+                />
+              </aside>
+              <Dock />{" "}
             </div>
           </>
         )}

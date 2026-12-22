@@ -25,6 +25,24 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    await page.locator(".bars b").first().waitFor({ timeout: 5000 });
+    await page.getByLabel("Use light theme").click();
+    if (width < 851) {
+      const card = page.locator(".dock").getByText("Card", { exact: true });
+      await card.focus();
+      await page.keyboard.press("Enter");
+      assert(
+        await page
+          .locator(".card")
+          .evaluate((el) => document.activeElement === el),
+      );
+    }
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await page.getByLabel("Use dark theme").click();
     await page.getByText("Sign in", { exact: true }).first().click();
     await page.getByText("Create account").click();
     await page.getByLabel("Name").fill("Demo");

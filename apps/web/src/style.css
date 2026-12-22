@@ -482,3 +482,381 @@ dialog.fullcard {
   justify-self: start;
   align-self: end;
 }
+/* Match dashboard */
+main,
+nav {
+  width: min(1160px, 94%);
+}
+main {
+  padding-bottom: 94px;
+}
+header {
+  background: #0d1625;
+}
+.mode {
+  margin-left: auto;
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--edge);
+  padding: 10px;
+}
+nav {
+  padding: 14px 0;
+}
+main > .row {
+  flex-wrap: wrap;
+  justify-content: start;
+  gap: 16px;
+}
+main > .row small {
+  margin-left: auto;
+}
+.switcher {
+  margin: 0;
+}
+.switcher a {
+  padding: 8px 16px;
+}
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.76fr) minmax(340px, 1fr);
+  gap: 20px;
+}
+.dashboard section {
+  padding: clamp(16px, 2vw, 24px);
+  margin: 0 0 18px;
+  scroll-margin: 14px;
+}
+.dashboard .fan {
+  display: block;
+  margin: 0;
+  scroll-margin: 14px;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(112deg, #13263f 18%, #0e4154 82%, #12616b);
+  box-shadow: none;
+  color: white;
+}
+.hero:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 86%;
+  aspect-ratio: 1;
+  top: -14%;
+  right: -28%;
+  border-radius: 50%;
+  transform: rotate(-32deg) scaleY(0.6);
+  background: repeating-radial-gradient(
+    closest-side,
+    #69eff516 0 7%,
+    #a2fffc33 7.2% 7.6%,
+    transparent 8% 15%
+  );
+  mask-image: linear-gradient(to left, black 30%, transparent);
+}
+.hero h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: -0.6px;
+  font-size: clamp(17px, 2vw, 25px);
+}
+.hero h2 span {
+  font-size: 14px;
+}
+.hero label,
+.hero p,
+.hero span {
+  color: #c4dbea;
+}
+.hero p {
+  font-size: 14px;
+  line-height: 1.75;
+}
+.score {
+  font-size: clamp(62px, 7vw, 84px);
+  letter-spacing: -4px;
+}
+.score span {
+  letter-spacing: 0;
+}
+.over-total {
+  font-size: 13px;
+  margin-left: auto;
+}
+.moment {
+  position: absolute;
+  right: 7%;
+  top: 43%;
+  padding: 4px 15px;
+  font-weight: 950;
+  font-style: italic;
+  letter-spacing: 1px;
+  transform: skew(-10deg);
+  animation: burst 0.42s ease-out;
+}
+@keyframes burst {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-15deg);
+  }
+}
+.trend {
+  margin-top: 24px;
+}
+.bars {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: end;
+  text-align: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.bars div div {
+  background: #64daed;
+  border-radius: 5px 5px 0 0;
+  margin: 4px auto;
+  width: 76%;
+}
+.bars > div:last-child div {
+  background: var(--green);
+}
+.bars time {
+  font-size: 11px;
+}
+.dashboard h3 {
+  letter-spacing: -0.45px;
+}
+.card td:nth-child(2) {
+  font-weight: 700;
+}
+.card th {
+  font-size: 12px;
+}
+.fan section:first-child {
+  background: linear-gradient(120deg, #172d36, #101a29);
+  border-color: #345157;
+}
+.choices button {
+  font-size: 18px;
+}
+.fan li:first-child time {
+  color: #ffcb75;
+}
+.ask .prompts small {
+  font: 12px/1.4 system-ui;
+  text-transform: none;
+  letter-spacing: 0;
+  align-self: center;
+  color: inherit;
+}
+.messages article {
+  padding-inline: 5px;
+}
+.dock {
+  display: none;
+}
+.skeleton {
+  min-height: 270px;
+  background: linear-gradient(110deg, #142339, #213b52, #142339);
+  background-size: 200%;
+  animation: loading 1.6s infinite alternate;
+}
+@keyframes loading {
+  to {
+    background-position: 100%;
+  }
+}
+:focus-visible {
+  outline: 3px solid #46c9ed;
+  outline-offset: 2px;
+}
+[data-theme="light"] {
+  background: #edf2f7;
+  color: #12233b;
+  --edge: #d3dfe9;
+}
+[data-theme="light"]
+  :is(header, section:not(.hero), dialog, .games article, .series a) {
+  background: white;
+  color: #12233b;
+  border-color: var(--edge);
+}
+[data-theme="light"] :is(p, time, label, span, th, footer):not(.hero *) {
+  color: #48607a;
+}
+[data-theme="light"] :is(b, strong):not(.hero *) {
+  color: #12233b;
+}
+[data-theme="light"]
+  :is(svg, small, summary, .fullcard a, caption, .series a div, footer a):not(
+    button *,
+    .hero *
+  ) {
+  color: #006876;
+}
+[data-theme="light"]
+  .chip:not([data-result="6"], [data-result="4"], [data-result="W"]) {
+  color: white;
+}
+[data-theme="light"]
+  :is(
+    .switcher,
+    .prompts button:not([aria-pressed="true"]),
+    .choices button:not([aria-pressed="true"])
+  ) {
+  color: #183751;
+  background: #e0ecf5;
+}
+[data-theme="light"] .switcher a {
+  color: #193249;
+}
+[data-theme="light"] input {
+  color: #142942;
+  background: white;
+}
+[data-theme="light"] .dock {
+  background: white;
+}
+@media (max-width: 850px) {
+  .dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .primary,
+  aside {
+    display: contents;
+  }
+  .hero {
+    order: -3;
+  }
+  .fan {
+    order: -2;
+  }
+  .card {
+    order: -1;
+  }
+  .dashboard section {
+    width: 100%;
+  }
+  .dock {
+    display: flex;
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    background: #101b2d;
+    z-index: 5;
+    gap: 0;
+    border-top: 1px solid var(--edge);
+    padding: 5px 0 calc(5px + env(safe-area-inset-bottom));
+  }
+  .dock button {
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    background: none;
+    color: inherit;
+    font-size: 11px;
+    padding: 6px 0;
+  }
+  .dock button:active {
+    color: #13b797;
+  }
+  main > .row {
+    gap: 10px;
+  }
+  .switcher {
+    order: 3;
+    flex-basis: 100%;
+    text-align: center;
+  }
+  .switcher a {
+    flex: 1;
+    padding: 9px 4px;
+  }
+}
+@media (max-width: 520px) {
+  .hero h2 {
+    font-size: clamp(12px, 3.8vw, 19px);
+    gap: 5px;
+    letter-spacing: -0.35px;
+  }
+  .hero h2 svg {
+    width: 6.5vw;
+    height: 30px;
+    flex-shrink: 0;
+  }
+  .hero h2 span {
+    font-size: 11px;
+  }
+  .hero label {
+    font-size: 10px;
+    letter-spacing: 0.55px;
+  }
+  .hero p {
+    font-size: 12px;
+  }
+  .score {
+    font-size: 52px;
+    letter-spacing: -2px;
+  }
+  .score span {
+    font-size: 14px;
+  }
+  .moment {
+    font-size: 11px;
+    top: 8%;
+    right: 5%;
+    padding: 3px 7px;
+  }
+  .hero:has(.moment) > label {
+    display: block;
+    padding-right: 68px;
+  }
+  .line {
+    gap: 7px;
+    font-size: 13px;
+  }
+  nav strong {
+    gap: 5px;
+    font-size: 17px;
+  }
+  nav > button:not(.mode) {
+    padding: 10px;
+    font-size: 12px;
+  }
+  .strip .chip {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+  .strip {
+    gap: 4px;
+  }
+  .bars {
+    gap: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moment,
+  .skeleton {
+    animation: none;
+  }
+}
+[data-theme="light"] form button[type="button"] {
+  color: #12233b;
+}
+[data-theme="light"] .fan li:first-child time {
+  color: #80551c;
+}
+[data-theme="light"] .chat [role="alert"] {
+  color: #a52536;
+}
+[data-theme="light"] .bars > div:last-child div {
+  background: #439618;
+}
