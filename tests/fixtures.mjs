@@ -24,6 +24,14 @@ try {
           fetchedAt: Date.now(),
           matches: [
             {
+              id: "2",
+              teams: ["India", "Sri Lanka"],
+              phase: "In play",
+              time: Date.now(),
+              score: [],
+              scoreText: [{ team: "India", text: "74/1 (8.2)" }],
+            },
+            {
               id: "1",
               phase: "In play",
               teams: ["Test One", "Test Two"],
@@ -44,6 +52,9 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    await page.getByLabel("Search teams").fill("india");
+    await page.getByText("74/1 (8.2)").waitFor();
+    assert.equal(await page.locator(".games article").count(), 1);
     await page.getByRole("button", { name: "Finished" }).click();
     await page.getByText(/No matching fixtures/).waitFor();
     await page.getByText("Live demo", { exact: true }).click();

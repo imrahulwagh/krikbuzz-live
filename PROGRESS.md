@@ -27,3 +27,6 @@
 ## 22 December • real match view
 - Added separate real match schedule, BCCI links, provider score cards, filtering, caching and free-tier request limits. Demo API and scoring remain independent.
 - 17 unit tests, lint, typecheck, production build, browser checks at 320/390/1440 and 50-client replay checks passed. Tested Redis quota and concurrency using a simulated upstream. Actual CricketData access and individual fixture coverage await the owner's free API key. No deployment or paid plan enabled.
+
+## 22 December • live fixture discovery
+- Replaced the offset-zero query with cricScore, preserved the Redis quota, added live-first ordering and team search. Tested a mocked live fixture following 25 results. All 18 unit tests, lint, types, build, three browser sizes, 50-client delivery and replay passed locally. Individual real-match coverage still needs verification with the local key.

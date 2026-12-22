@@ -23,7 +23,7 @@ function storage(quota = 1) {
   } as unknown as Parameters<typeof fixtures>[0];
 }
 test("preserves real over notation, phase and UTC start; strips unknown fields", () => {
-  const [live, finished, scheduled] = parseGames({
+  const [live, scheduled, finished] = parseGames({
     status: "success",
     data: [
       { ...game, apikey: "secret" },
@@ -67,4 +67,37 @@ test("invalid responses expose no provider errors or made-up scores", async () =
     const r = await fixtures(storage(), "x", async () => Response.json(body));
     expect(r).toEqual({ matches: [], fetchedAt: null, state: "unavailable" });
   }
+});
+test("cricScore surfaces a live match beyond 25 results and strips team abbreviations", async () => {
+  const first = Array.from({ length: 25 }, (_, i) => ({
+    ...game,
+    id: String(i),
+    matchEnded: true,
+  }));
+  const live = {
+    id: "live",
+    dateTimeGMT: "2026-12-22T13:30:00Z",
+    ms: "live",
+    t1: "India [IND]",
+    t2: "Sri Lanka [SL]",
+    t1s: "84/2 (9.1)",
+    t2s: null,
+  };
+  const request = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
+    const url = new URL(String(input));
+    expect(url.pathname).toBe("/v1/cricScore");
+    expect(url.searchParams.has("offset")).toBe(false);
+    return Response.json({
+      status: "success",
+      data: [...first, live, { ...live, id: "later", ms: "fixture", t1s: "" }],
+    });
+  });
+  const result = await fixtures(storage(), "test", request);
+  expect(result.matches.length).toBe(27);
+  expect(result.matches[0]).toMatchObject({
+    teams: ["India", "Sri Lanka"],
+    phase: "In play",
+    scoreText: [{ team: "India", text: "84/2 (9.1)" }],
+  });
+  expect(result.matches[1].phase).toBe("Upcoming");
 });

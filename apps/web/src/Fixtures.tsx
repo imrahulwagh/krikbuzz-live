@@ -22,6 +22,7 @@ type Feed = Awaited<ReturnType<typeof fixtures>>;
 export function Fixtures() {
   const [feed, set] = useState<Feed>();
   const [now, tick] = useState(Date.now);
+  const [query, search] = useState("");
   const [filter, select] = useState("All");
   const [failed, fail] = useState(false);
   useEffect(() => {
@@ -48,7 +49,11 @@ export function Fixtures() {
     };
   }, []);
   const games =
-    feed?.matches.filter((m) => filter === "All" || m.phase === filter) ?? [];
+    feed?.matches.filter(
+      (m) =>
+        (filter === "All" || m.phase === filter) &&
+        m.teams.join(" vs ").toLowerCase().includes(query.trim().toLowerCase()),
+    ) ?? [];
   const delayed = failed || feed?.state !== "ready";
   return (
     <div className="fixtures">
@@ -115,6 +120,14 @@ export function Fixtures() {
         )}
         {!!feed?.matches.length && (
           <>
+            <input
+              type="search"
+              aria-label="Search teams"
+              placeholder="Search teams, e.g. India"
+              style={{ width: "100%", marginTop: 14 }}
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
             <div className="prompts">
               {["All", "In play", "Upcoming", "Finished"].map((x) => (
                 <button
@@ -135,8 +148,14 @@ export function Fixtures() {
                   </small>
                   <h3>{g.teams.join(" vs ")}</h3>
                   <p>
-                    {ist.format(g.time)} IST · {g.venue}
+                    {ist.format(g.time)} IST {g.venue && " · " + g.venue}
                   </p>
+                  {g.scoreText?.map((s, i) => (
+                    <div className="innings" key={i}>
+                      {s.team}
+                      <b>{s.text}</b>
+                    </div>
+                  ))}
                   {g.score.map((s, i) => (
                     <div className="innings" key={i}>
                       {s.inning}
