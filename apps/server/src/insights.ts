@@ -37,9 +37,29 @@ export function fallback(b: Delivery) {
     f.event + " · " + f.team + " " + f.score + " after " + f.overs + " overs."
   );
 }
-export async function model(task: string, data: unknown) {
+let localBusy = 0;
+export async function model(
+  task: string,
+  data: unknown,
+  onFailure?: (reason: string) => void,
+) {
+  const fail = (reason: string) => {
+    onFailure?.(reason);
+    return null;
+  };
   const url = process.env.AI_URL;
-  if (!url || !process.env.AI_MODEL) return null;
+  if (!url || !process.env.AI_MODEL) return fail("disabled");
+  const local = url === localURL;
+  // Bound background work on a single local CPU. Interactive questions still enter the queue.
+  if (
+    local &&
+    localBusy &&
+    typeof data === "object" &&
+    data &&
+    "patterns" in data
+  )
+    return fail("busy");
+  if (local) localBusy++;
   const key = process.env.AI_KEY;
   try {
     const r = await fetch(url, {
@@ -66,11 +86,19 @@ export async function model(task: string, data: unknown) {
         ],
       }),
     });
-    if (!r.ok) return null;
+    if (!r.ok) return fail(r.status === 429 ? "rate-limit" : "provider-error");
     const raw = await r.json();
     return JSON.parse(raw.choices[0].message.content);
-  } catch {
-    return null;
+  } catch (error) {
+    return fail(
+      error instanceof Error && error.name === "TimeoutError"
+        ? "timeout"
+        : error instanceof SyntaxError
+          ? "invalid-json"
+          : "request-error",
+    );
+  } finally {
+    if (local) localBusy--;
   }
 }
 const formats = [
@@ -198,14 +226,27 @@ export async function answer(question: string, rows: Delivery[], ask = model) {
   );
   if (choices.length !== 1) return reject;
   const intent = choices[0];
+  let reason = "";
   const reply = await ask(
-    'Classify a current innings question. Return {"intent":"key"} or {"intent":"unknown"}.',
+    'Select exactly one intent from keys for this cricket question. Top scorer or most runs means top. Count of sixes means sixes. Most wickets means bowling. Return a single JSON object, for example {"intent":"fours"} for a count of fours. Use unknown when unsupported.',
     { question, keys: Object.keys(rules) },
+    (cause) => {
+      reason = cause;
+    },
   );
   const stats = statistics(rows);
   const text = stats[intent];
   if (text === refusal) return reject;
-  return { answer: text, source: reply?.intent === intent ? "model" : "rules" };
+  if (reply?.intent === intent) return { answer: text, source: "model" };
+  return {
+    answer: text,
+    source: "rules",
+    fallbackReason:
+      reason ||
+      (typeof reply?.intent === "string"
+        ? "intent-mismatch"
+        : "invalid-response"),
+  };
 }
 export async function summary(rows: Delivery[], ask = model) {
   const b = rows.at(-1)!;

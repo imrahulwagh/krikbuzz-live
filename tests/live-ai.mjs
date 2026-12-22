@@ -16,7 +16,8 @@ const browser = await chromium.launch(
       ? { channel: "msedge" }
       : {},
 );
-let passed = 0;
+let passed = 0,
+  classified = 0;
 async function check(label, fn) {
   try {
     console.log("PASS", label, (await fn()) ?? "");
@@ -122,7 +123,14 @@ try {
           );
         }
       }
-      return d.answer + " [" + d.source + "]";
+      if (d.source === "model") classified++;
+      return (
+        d.answer +
+        " [" +
+        d.source +
+        (d.fallbackReason ? " / " + d.fallbackReason : "") +
+        "]"
+      );
     });
   await check("Fan chat", async () => {
     const text = "Great effort from both teams!";
@@ -145,7 +153,9 @@ try {
       ),
     );
   });
-  console.log(passed + "/5 checks passed");
+  console.log(passed + "/5 functional checks passed");
+  console.log(classified + "/2 statistical questions classified by model");
+  if (classified !== 2) process.exitCode = 1;
 } finally {
   await browser.close();
 }

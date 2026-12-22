@@ -81,3 +81,42 @@ test("provider failure is recoverable", async () => {
   );
   expect(await model("test", {})).toBeNull();
 });
+test("question diagnostics distinguish timeouts and mismatches without exposing provider output", async () => {
+  vi.stubEnv("AI_URL", "http://localhost/mock");
+  vi.stubEnv("AI_MODEL", "mock");
+  vi.stubGlobal("fetch", async () => {
+    throw new DOMException("private", "TimeoutError");
+  });
+  const q = "How many sixes?";
+  expect(await answer(q, rows)).toEqual({
+    answer: "Sixes hit: 1.",
+    source: "rules",
+    fallbackReason: "timeout",
+  });
+  expect(await answer(q, rows, async () => ({ intent: "private" }))).toEqual({
+    answer: "Sixes hit: 1.",
+    source: "rules",
+    fallbackReason: "intent-mismatch",
+  });
+});
+test("local commentary cannot pile up while a question is in flight", async () => {
+  vi.stubEnv("AI_URL", "http://127.0.0.1:11434/v1/chat/completions");
+  vi.stubEnv("AI_MODEL", "test");
+  let resolve!: (r: Response) => void;
+  const mock = vi.fn(
+    () =>
+      new Promise<Response>((done) => {
+        resolve = done;
+      }),
+  );
+  vi.stubGlobal("fetch", mock);
+  const pending = answer("How many sixes?", rows);
+  expect((await commentary(rows[0])).source).toBe("rules");
+  expect(mock).toHaveBeenCalledTimes(1);
+  resolve(
+    Response.json({
+      choices: [{ message: { content: '{"intent":"sixes"}' } }],
+    }),
+  );
+  expect((await pending).source).toBe("model");
+});

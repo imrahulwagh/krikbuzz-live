@@ -54,3 +54,6 @@ Detailed third-party scorecards now require explicit opt-in. Confirmed missing c
 
 ### Live demo browser checks
 Added npm run test:live-ai. Passed 5/5 in Chromium on an isolated server using real PostgreSQL and Redis with simulated model responses. Lint, typecheck, 27 unit tests and build passed. Windows Edge and live Ollama integration still need a run on the host.
+
+### Ask under local inference load
+Windows run passed all five functional checks but both statistical answers used rules. Original cause unknown. Added fallback diagnostics and separate classification requirement. Limited concurrent background commentary on local inference. Lint, typecheck, 29 tests, build and browser run with simulated provider passed (5/5 functional, 2/2 classifications). Real model retest pending.
