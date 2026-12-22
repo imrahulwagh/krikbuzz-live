@@ -20,3 +20,6 @@
 - Added stored fallback commentary, constrained model patterns, authenticated current-innings Q&A, three-highlight reports and responsive UI.
 - All 13 unit tests, build, lint and typecheck passed. Local HTTP tests checked snapshot accuracy and refusal. Chromium exercised questions at 320, 390 and 1440 px. Chat, prediction races, points and replay passed. 50 clients received 250 live events with a maximum observed delay of 395 ms.
 - A delayed local HTTP mock proved the next innings could start before the final commentary returned and three highlights were stored. No live LLM credentials or hosted instance were used. Live provider verification, scaling tests, bonus features and production verification remain open.
+
+## 22 December • clean installation repair
+- Reproduced missing workspace entries with npm 11.6.2. Regenerated the lockfile without changing dependency versions. Clean Linux npm ci, Prisma generation, lint, typecheck, unit tests and build passed. Windows x64 dependency resolution passed a dry run. Native Windows installation awaits verification.
