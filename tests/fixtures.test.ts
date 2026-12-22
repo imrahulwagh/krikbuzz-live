@@ -194,3 +194,20 @@ test.each([
     ),
   ).toEqual({ state });
 });
+test("HTTP 200 missing scorecard keeps its reason despite unrelated error fields", async () => {
+  const store = storage();
+  await fixtures(store, "test", async () => Response.json(valid));
+  const request = vi.fn(async () =>
+    Response.json({
+      status: "failure",
+      reason: "ERR: Scorecard t1 not found",
+      message: null,
+      data: [],
+    }),
+  );
+  for (let i = 0; i < 2; i++)
+    expect(await scorecard(store, "test", "t1", request)).toEqual({
+      state: "empty",
+    });
+  expect(request).toHaveBeenCalledTimes(1);
+});

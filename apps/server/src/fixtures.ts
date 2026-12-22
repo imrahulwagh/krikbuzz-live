@@ -260,10 +260,13 @@ export function parseCard(raw: unknown, id: string) {
 function failureState(status: number, body: unknown) {
   const parsed = z
     .object({
-      status: z.string().optional(),
-      reason: z.string().optional(),
-      message: z.string().optional(),
-      data: z.object({ scorecard: z.array(z.unknown()).nullish() }).nullish(),
+      status: z.string().optional().catch(undefined),
+      reason: z.string().optional().catch(undefined),
+      message: z.string().optional().catch(undefined),
+      data: z
+        .object({ scorecard: z.array(z.unknown()).nullish() })
+        .nullish()
+        .catch(undefined),
     })
     .safeParse(body);
   const info = parsed.success ? parsed.data : undefined;

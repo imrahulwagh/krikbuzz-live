@@ -7,7 +7,8 @@ const messages: Record<string, string> = {
     "CricketData denied scorecard access. Check your key’s permissions.",
   quota:
     "CricketData reports a request limit. Try again after the quota resets.",
-  empty: "CricketData has no player scores for this match yet.",
+  empty:
+    "CricketData could not find a scorecard for this match ID. Only team scores are available here.",
   format:
     "The scorecard response could not be verified. Player figures are hidden.",
   network:
