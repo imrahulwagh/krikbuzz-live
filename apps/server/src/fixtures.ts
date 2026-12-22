@@ -176,11 +176,11 @@ const detailed = z.object({
   id: z.string(),
   venue: z.string().nullish(),
   status: z.string().nullish(),
-  score: z.array(inning).nullish(),
+  score: z.array(inning).nullish().catch(undefined),
   scorecard: z
     .array(
       z.object({
-        inning: z.string(),
+        inning: z.string().trim().min(1).catch(""),
         totals: z
           .object({
             R: value,
@@ -190,7 +190,8 @@ const detailed = z.object({
             w: value,
             o: value,
           })
-          .nullish(),
+          .nullish()
+          .catch(undefined),
         extras: z
           .object({
             r: value,
@@ -200,34 +201,43 @@ const detailed = z.object({
             nb: value,
             p: value,
           })
-          .nullish(),
+          .nullish()
+          .catch(undefined),
         batting: z
           .array(
-            z.object({
-              batsman: person,
-              "dismissal-text": z.string().nullish(),
-              dismissal: z.string().nullish(),
-              r: value,
-              b: value,
-              "4s": value,
-              "6s": value,
-              sr: value,
-            }),
+            z
+              .object({
+                batsman: person,
+                "dismissal-text": z.string().nullish(),
+                dismissal: z.string().nullish(),
+                r: value,
+                b: value,
+                "4s": value,
+                "6s": value,
+                sr: value,
+              })
+              .nullable()
+              .catch(null),
           )
+          .transform((rows) => rows.filter((row) => row !== null))
           .nullish(),
         bowling: z
           .array(
-            z.object({
-              bowler: person,
-              o: value,
-              m: value,
-              r: value,
-              w: value,
-              eco: value,
-              wd: value,
-              nb: value,
-            }),
+            z
+              .object({
+                bowler: person,
+                o: value,
+                m: value,
+                r: value,
+                w: value,
+                eco: value,
+                wd: value,
+                nb: value,
+              })
+              .nullable()
+              .catch(null),
           )
+          .transform((rows) => rows.filter((row) => row !== null))
           .nullish(),
       }),
     )
@@ -240,9 +250,47 @@ export function parseCard(raw: unknown, id: string) {
     .safeParse(raw);
   if (!response.success || response.data.data.id !== id) return null;
   const card = response.data.data;
+  card.scorecard.forEach((part, i) => {
+    part.inning ||= card.score?.[i]?.inning || "Innings " + (i + 1);
+  });
   return card.scorecard.some((x) => x.batting?.length || x.bowling?.length)
     ? card
     : null;
+}
+function failureState(status: number, body: unknown) {
+  const parsed = z
+    .object({
+      status: z.string().optional(),
+      reason: z.string().optional(),
+      message: z.string().optional(),
+      data: z.object({ scorecard: z.array(z.unknown()).nullish() }).nullish(),
+    })
+    .safeParse(body);
+  const info = parsed.success ? parsed.data : undefined;
+  const reason = [info?.reason, info?.message].join(" ");
+  if (
+    status === 429 ||
+    /quota|exhaust|rate limit|hits? (?:limit|exceeded)|credits? (?:used|over|exhausted)/i.test(
+      reason,
+    )
+  )
+    return "quota";
+  if (
+    status === 401 ||
+    status === 403 ||
+    status === 402 ||
+    /subscription|upgrade|not (?:authorized|allowed)|invalid api|premium|paid plan/i.test(
+      reason,
+    )
+  )
+    return "restricted";
+  if (status === 404 || /no data|not found|not available yet/i.test(reason))
+    return "empty";
+  if (info?.status === "success")
+    return info.data?.scorecard?.length === 0 || info.data === null
+      ? "empty"
+      : "format";
+  return "unavailable";
 }
 export async function scorecard(
   store: Store,
@@ -275,6 +323,7 @@ export async function scorecard(
     }))
   )
     return { state: "limit" };
+  let state = "network";
   try {
     const url = new URL("https://api.cricapi.com/v1/match_scorecard");
     url.searchParams.set("apikey", key.trim());
@@ -284,18 +333,21 @@ export async function scorecard(
       signal: AbortSignal.timeout(7000),
       redirect: "error",
     });
-    if (!r.ok) throw Error();
-    const card = parseCard(await r.json(), id);
-    if (!card) throw Error();
+    const body: unknown = await r.json().catch(() => null);
+    const card = r.ok ? parseCard(body, id) : null;
+    if (!card) {
+      state = failureState(r.status, body);
+      throw Error();
+    }
     const snapshot = { state: "ready", card, fetchedAt: Date.now() };
     await store.set(name, JSON.stringify(snapshot), {
       EX: match.phase === "Finished" ? 86400 : 600,
     });
     return snapshot;
   } catch {
-    await store.set(name, JSON.stringify({ state: "unavailable" }), {
+    await store.set(name, JSON.stringify({ state }), {
       EX: 300,
     });
-    return { state: "unavailable" };
+    return { state };
   }
 }

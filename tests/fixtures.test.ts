@@ -157,3 +157,40 @@ test("plan errors produce a cached unavailable state, never fake players", async
     });
   expect(request).toHaveBeenCalledTimes(1);
 });
+test("partial innings preserve verified rows and omit invalid entries", () => {
+  expect(
+    parseCard(
+      {
+        status: "success",
+        data: {
+          id: "t1",
+          scorecard: [
+            {
+              extras: [],
+              totals: [],
+              batting: [{ batsman: null }, { batsman: "Roy", r: 0 }],
+            },
+          ],
+        },
+      },
+      "t1",
+    )?.scorecard,
+  ).toEqual([{ inning: "Innings 1", batting: [{ batsman: "Roy", r: 0 }] }]);
+});
+test.each([
+  [403, "restricted"],
+  [429, "quota"],
+  [404, "empty"],
+  [200, "format"],
+] as const)("safe scorecard error %i", async (status, state) => {
+  const store = storage();
+  await fixtures(store, "test", async () => Response.json(valid));
+  expect(
+    await scorecard(store, "test", "t1", async () =>
+      Response.json(
+        { status: "success", reason: "secret", data: { id: "wrong" } },
+        { status },
+      ),
+    ),
+  ).toEqual({ state });
+});

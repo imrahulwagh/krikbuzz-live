@@ -34,3 +34,6 @@
 ## 22 December • detailed scorecards and simulator contention
 - Added on-demand player tables, innings selection, free credit accounting and BCCI fallback. Prevented overlapping simulator tasks. The reported Windows transaction timeout was not reproduced locally.
 - Passed 20 unit tests, typecheck, lint, build, 50-client replay, Redis weighted quota and three browser widths using simulated scorecard responses. Live scorecard entitlement is unverified.
+
+### Scorecard recovery
+Keep valid player rows when optional data is malformed. Show team scores during failures and classify provider errors without returning raw error bodies. Lint, typecheck, 25 tests, build, mocked fixtures and browser checks at 320/390/1440, local 50-client contract and replay passed. The live provider response on Windows remains unverified.

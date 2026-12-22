@@ -86,6 +86,7 @@ try {
     );
     await page.getByText("View scorecard").click();
     await page.getByText(/Player details unavailable/).waitFor();
+    await page.getByRole("dialog").getByText("74/1 (8.2)").waitFor();
     await page.getByRole("button", { name: "Close scorecard" }).click();
     await page.getByRole("button", { name: "Finished" }).click();
     await page.getByText(/No matching fixtures/).waitFor();

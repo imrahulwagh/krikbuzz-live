@@ -3,13 +3,21 @@ import { X } from "lucide-react";
 import type { Card, fixtures } from "../../server/src/fixtures";
 type Game = Awaited<ReturnType<typeof fixtures>>["matches"][number];
 const messages: Record<string, string> = {
+  restricted:
+    "CricketData denied scorecard access. Check your key’s permissions.",
+  quota:
+    "CricketData reports a request limit. Try again after the quota resets.",
+  empty: "CricketData has no player scores for this match yet.",
+  format:
+    "The scorecard response could not be verified. Player figures are hidden.",
+  network:
+    "The scorecard request failed or timed out. Try again in five minutes.",
   limit: "Free request budget reached.",
   missing: "Refresh the match list before trying again.",
   waiting: "Another request is loading this card. Reopen in a few seconds.",
   upcoming: "The innings has not started.",
   disabled: "Score provider is disabled.",
-  unavailable:
-    "Player details unavailable. The provider may restrict scorecards or have no data yet.",
+  unavailable: "Player details unavailable. The cause is unconfirmed.",
 };
 export function Scorecard({
   game,
@@ -68,6 +76,13 @@ export function Scorecard({
       <p>
         {card?.venue} {card?.status || game.status}
       </p>
+      {!card &&
+        game.scoreText?.map((s, i) => (
+          <p className="row" key={i}>
+            {s.team}
+            <strong>{s.text}</strong>
+          </p>
+        ))}
       {official && (
         <a href={official} target="_blank" rel="noreferrer">
           Open BCCI match centre ↗
