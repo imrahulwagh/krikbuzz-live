@@ -29,6 +29,8 @@ app.get("/api/fixtures", async (_, res) => {
 });
 app.get("/api/fixtures/:id/scorecard", async (req, res) => {
   res.set("Cache-Control", "no-store");
+  if (process.env.CRICKETDATA_SCORECARDS !== "true")
+    return res.json({ state: "summaryOnly" });
   res.json(await scorecard(cache, process.env.CRICKETDATA_KEY, req.params.id));
 });
 const matchId = "demo";

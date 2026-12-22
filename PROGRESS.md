@@ -48,3 +48,6 @@ Added two themes, team shields, recent over chart, outcome animations and mobile
 
 ### Local AI profile
 Added Docker Ollama setup, launch and five synthetic diagnostics. Lint, typecheck, 27 tests, build, 50 clients, replay, browser widths 320/390/1440, mocked diagnostics and delayed-provider innings test passed. Docker and real model performance on Windows still require verification.
+
+### Provider request controls
+Detailed third-party scorecards now require explicit opt-in. Confirmed missing cards cache for 24 hours. Lint, typecheck, 27 tests and build passed. Windows user reported all five local AI checks passing with a single commentary sample taking 2289 ms. Sustained throughput remains unverified.

@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import type { Card, fixtures } from "../../server/src/fixtures";
 type Game = Awaited<ReturnType<typeof fixtures>>["matches"][number];
 const messages: Record<string, string> = {
+  summaryOnly: "Team scores only. Detailed provider requests are switched off.",
   restricted:
     "CricketData denied scorecard access. Check your key’s permissions.",
   quota:

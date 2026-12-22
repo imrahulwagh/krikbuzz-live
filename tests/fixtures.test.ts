@@ -196,6 +196,7 @@ test.each([
 });
 test("HTTP 200 missing scorecard keeps its reason despite unrelated error fields", async () => {
   const store = storage();
+  const writes = vi.spyOn(store, "set");
   await fixtures(store, "test", async () => Response.json(valid));
   const request = vi.fn(async () =>
     Response.json({
@@ -210,4 +211,9 @@ test("HTTP 200 missing scorecard keeps its reason despite unrelated error fields
       state: "empty",
     });
   expect(request).toHaveBeenCalledTimes(1);
+  expect(writes).toHaveBeenCalledWith(
+    expect.stringContaining("card:t1"),
+    JSON.stringify({ state: "empty" }),
+    { EX: 86400 },
+  );
 });

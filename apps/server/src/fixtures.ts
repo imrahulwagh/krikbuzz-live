@@ -349,7 +349,7 @@ export async function scorecard(
     return snapshot;
   } catch {
     await store.set(name, JSON.stringify({ state }), {
-      EX: 300,
+      EX: state === "empty" ? 86400 : 300,
     });
     return { state };
   }
