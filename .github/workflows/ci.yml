@@ -35,6 +35,7 @@ jobs:
           sleep 8
           npm run test:contract
           node tests/browser.mjs
+          node tests/fixtures.mjs
           node tests/chat.mjs
           node tests/ask.mjs
           node tests/predictions.mjs

@@ -10,7 +10,14 @@ type Ball = { commentary: string; source: string } & ReturnType<
 import { players, teams } from "../../../packages/cricket-engine/teams";
 import { FanZone } from "./FanZone";
 import { Chat, merge, type Message } from "./Chat";
+import { Fixtures } from "./Fixtures";
 function App() {
+  const [real, setReal] = useState(location.hash === "#matches");
+  useEffect(() => {
+    const sync = () => setReal(location.hash === "#matches");
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   const [report, reportSet] = useState<Report | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [historyError, setHistoryError] = useState("Loading chat…");
@@ -144,9 +151,19 @@ function App() {
       <main>
         <div className="row">
           <h1>Match centre</h1>
-          <small role="status">● {status}</small>
+          {!real && <small role="status">● {status}</small>}
         </div>
-        {!b ? (
+        <div className="switcher" aria-label="Match source" role="group">
+          <a href="#demo" aria-current={!real ? "page" : undefined}>
+            Live demo
+          </a>
+          <a href="#matches" aria-current={real ? "page" : undefined}>
+            Real matches
+          </a>
+        </div>
+        {real ? (
+          <Fixtures />
+        ) : !b ? (
           <p>Waiting for the next delivery…</p>
         ) : (
           <>
