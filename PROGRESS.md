@@ -51,3 +51,6 @@ Added Docker Ollama setup, launch and five synthetic diagnostics. Lint, typechec
 
 ### Provider request controls
 Detailed third-party scorecards now require explicit opt-in. Confirmed missing cards cache for 24 hours. Lint, typecheck, 27 tests and build passed. Windows user reported all five local AI checks passing with a single commentary sample taking 2289 ms. Sustained throughput remains unverified.
+
+### Live demo browser checks
+Added npm run test:live-ai. Passed 5/5 in Chromium on an isolated server using real PostgreSQL and Redis with simulated model responses. Lint, typecheck, 27 unit tests and build passed. Windows Edge and live Ollama integration still need a run on the host.

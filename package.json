@@ -40,6 +40,7 @@
     "zod": "^4.6.7"
   },
   "scripts": {
+    "test:live-ai": "node --import tsx tests/live-ai.mjs",
     "ai:setup": "docker compose up -d postgres redis ollama && node --import tsx scripts/local-ai.ts setup",
     "ai:check": "node --import tsx scripts/local-ai.ts check",
     "start:ai": "node --env-file-if-exists=.env --import tsx scripts/local-ai.ts start",

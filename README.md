@@ -81,3 +81,9 @@ Setup starts the database, Redis and an optional Ollama container on loopback po
 On later starts use `docker compose up -d postgres redis ollama` then `npm run start:ai`. This process overrides both model destinations and removes inherited provider keys in memory. It leaves .env untouched. For a low-memory machine, stop Node, run `docker compose stop ollama` and use `npm start` to return to your original configuration.
 
 Commentary latency consistently above 2 seconds means a single worker may fall behind. Live scores continue with factual fallback lines. Chat returns an error if configured moderation fails. The AI label is shown only on model-selected commentary. Check chat and Ask while the simulator runs to evaluate performance under contention.
+
+### Five automatic checks on the running demo
+
+With `npm run start:ai` running, open another terminal in the repository and run `npm run test:live-ai`. The test uses Windows Edge in headless mode on Windows or Playwright Chromium elsewhere. CHROME_PATH can override the executable. The test only targets 127.0.0.1:3000. Each run creates one QA Fan account with random credentials and posts one normal test message to the local database. It never needs the CricketData key.
+
+The script looks for a new AI-labelled delivery and verifies its persisted source. It checks the top scorer and number of sixes against recorded balls up to each answer's sequence, tests refusal of a future prediction, then checks visible and stored chat. A correct answer marked rules means the fallback answered. The command returns a nonzero exit code on failure.

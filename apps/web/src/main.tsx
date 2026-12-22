@@ -366,7 +366,7 @@ function App() {
                     <Activity size={19} /> Ball by ball
                   </h3>
                   {current.slice(0, 10).map((x) => (
-                    <div className="line" key={x.seq}>
+                    <div className="line" data-seq={x.seq} key={x.seq}>
                       <time>{x.overs}</time>
                       <Chip ball={x} />
                       <div>
