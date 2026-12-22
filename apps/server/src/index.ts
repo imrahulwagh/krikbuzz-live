@@ -1,3 +1,4 @@
+import { fixtures } from "./fixtures";
 import { assistant, schedule } from "./assistant";
 import { fallback, type Delivery } from "./insights";
 import { chat } from "./chat";
@@ -22,6 +23,10 @@ app.get("/api/health", (_, res) => res.json({ status: "ok" }));
 app.get("/api/matches", async (_, res) =>
   res.json({ matches: await db.match.findMany() }),
 );
+app.get("/api/fixtures", async (_, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json(await fixtures(cache, process.env.CRICKETDATA_KEY));
+});
 const matchId = "demo";
 const base = "/api/matches/demo";
 app.use(base, predictions, assistant);
