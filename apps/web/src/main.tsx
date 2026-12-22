@@ -11,6 +11,22 @@ import { players, teams } from "../../../packages/cricket-engine/teams";
 import { FanZone } from "./FanZone";
 import { Chat, merge, type Message } from "./Chat";
 import { Fixtures } from "./Fixtures";
+if (
+  "serviceWorker" in navigator &&
+  document.querySelector('script[src^="/assets/"]')
+)
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+const snapshot = "krik-demo-v1";
+function restore(): { balls: Ball[]; time: number } | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(snapshot) || "null");
+    if (saved?.balls?.[0]?.type === "ball" && Number.isInteger(saved.time))
+      return saved;
+  } catch {
+    /* Storage can be disabled */
+  }
+  return null;
+}
 function App() {
   const [real, setReal] = useState(location.hash === "#matches");
   useEffect(() => {
@@ -24,7 +40,19 @@ function App() {
   function receive(m: Message) {
     setMessages((old) => merge(old, [m]));
   }
-  const [balls, setBalls] = useState<Ball[]>([]);
+  const [saved] = useState(restore);
+  const [balls, setBalls] = useState<Ball[]>(saved?.balls ?? []);
+  const [stamp, stampSet] = useState(saved?.time);
+  useEffect(() => {
+    if (!balls.length || balls === saved?.balls) return;
+    const time = Date.now();
+    stampSet(time);
+    try {
+      localStorage.setItem(snapshot, JSON.stringify({ balls, time }));
+    } catch {
+      /* Live updates continue without storage */
+    }
+  }, [balls, saved]);
   const [status, setStatus] = useState("Connecting");
   const [name, setName] = useState("");
   const [signup, setSignup] = useState(false);
@@ -39,7 +67,7 @@ function App() {
           if (sessionStorage.getItem("token") === token)
             setName(data.user.name);
         })
-        .catch(() => sessionStorage.removeItem("token"));
+        .catch(() => {});
     let last = 0,
       ws: WebSocket,
       delay = 500;
@@ -56,7 +84,7 @@ function App() {
             last,
         );
         ws.onopen = () => {
-          setStatus("Live");
+          setStatus("Syncing");
           fetch("/api/matches/demo/summary")
             .then((r) => r.json())
             .then((d) => {
@@ -90,7 +118,10 @@ function App() {
           if (b.type !== "ball" || b.seq <= last) return;
           if (b.seq !== last + 1) return ws.close();
           last = b.seq;
-          setBalls((old) => [b, ...old].slice(0, 36));
+          setStatus("Live");
+          setBalls((old) =>
+            [b, ...(old === saved?.balls ? [] : old)].slice(0, 36),
+          );
         };
         ws.onclose = retry;
       } catch {
@@ -167,6 +198,12 @@ function App() {
           <p>Waiting for the next delivery…</p>
         ) : (
           <>
+            {status !== "Live" && stamp && (
+              <p role="status">
+                Saved demo score · {new Date(stamp).toLocaleString("en-IN")} ·
+                Waiting for live updates
+              </p>
+            )}
             <section className="hero">
               <label>
                 T20 &nbsp; / &nbsp; DEMO MATCH {b.cycle} &nbsp; / &nbsp; INNINGS{" "}

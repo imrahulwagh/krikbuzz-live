@@ -1,0 +1,33 @@
+// Only cache the public shell. Keep authenticated requests and all API data out.
+const shell = "krik-shell-v1";
+self.addEventListener("install", (e) =>
+  e.waitUntil(
+    (async () => {
+      const cache = await caches.open(shell);
+      const page = await fetch("/", { cache: "reload" });
+      if (!page.ok) throw Error("Shell unavailable");
+      const html = await page.clone().text();
+      const assets = Array.from(
+        html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g),
+        (m) => m[1],
+      );
+      if (!assets.length) throw Error("Missing assets");
+      await cache.addAll(assets);
+      await cache.put("/", page);
+    })(),
+  ),
+);
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", (e) => {
+  const r = e.request,
+    u = new URL(r.url);
+  if (r.method !== "GET" || u.origin !== location.origin) return;
+  if (r.mode === "navigate" && u.pathname === "/")
+    e.respondWith(
+      fetch(r).catch(() => caches.match("/", { cacheName: shell })),
+    );
+  else if (u.pathname.startsWith("/assets/"))
+    e.respondWith(
+      caches.match(r, { cacheName: shell }).then((hit) => hit || fetch(r)),
+    );
+});

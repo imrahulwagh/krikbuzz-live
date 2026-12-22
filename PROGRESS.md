@@ -39,3 +39,6 @@
 Keep valid player rows when optional data is malformed. Show team scores during failures and classify provider errors without returning raw error bodies. Lint, typecheck, 25 tests, build, mocked fixtures and browser checks at 320/390/1440, local 50-client contract and replay passed. The live provider response on Windows remains unverified.
 
 HTTP 200 with a missing scorecard now retains the reason even with malformed optional fields. Tested cached failure with a mock. Lint, typecheck, 26 tests and build passed. No player data returned in the user’s direct provider check.
+
+### Offline demo and speech input
+Lint, typecheck, 26 unit tests and build passed. Local Chromium at 320, 390 and 1440 px passed offline reload, return to live and simulated voice transcription. Physical microphone and device installation remain unverified. Local 50-client run received 250 events with 5 ms maximum, plus replay handoff.

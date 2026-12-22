@@ -9,6 +9,15 @@ try {
     page.on("pageerror", (e) => {
       throw e;
     });
+    await page.addInitScript(() => {
+      window.SpeechRecognition = class {
+        start() {
+          this.onresult({ results: [[{ transcript: "How many sixes?" }]] });
+          this.onend();
+        }
+        abort() {}
+      };
+    });
     await page.goto(process.env.BASE_URL || "http://127.0.0.1:3000");
     await page.locator(".score").waitFor({ timeout: 8000 });
     assert(
@@ -36,6 +45,18 @@ try {
     await page.getByRole("button", { name: "Who is the top scorer?" }).click();
     await page.getByRole("button", { name: "Ask", exact: true }).click();
     await page.getByText(/Delivery #/).waitFor({ timeout: 8000 });
+    await page.getByText("Voice question").click();
+    assert.equal(
+      await page.getByLabel("Match question").inputValue(),
+      "How many sixes?",
+    );
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.getByText(/Saved demo score/).waitFor({ timeout: 5000 });
+    await page.locator(".score").waitFor({ timeout: 5000 });
+    await page.context().setOffline(false);
+    await page.getByText("● Live", { exact: true }).waitFor({ timeout: 12000 });
     console.log(width, "passed");
     await page.close();
   }

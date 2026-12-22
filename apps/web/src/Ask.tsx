@@ -1,3 +1,4 @@
+import { Voice } from "./Voice";
 import { useState, type FormEvent } from "react";
 import { Sparkles, ArrowUpRight } from "lucide-react";
 import type { summary } from "../../server/src/insights";
@@ -67,6 +68,9 @@ export function Ask({
             {q}
           </button>
         ))}
+      </div>
+      <div className="prompts">
+        <Voice fill={set} />
       </div>
       <form onSubmit={submit}>
         <input

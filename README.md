@@ -53,3 +53,9 @@ Run node tests/fixtures.mjs on a test instance with CRICKETDATA_KEY unset after 
 
 ### Detailed real scorecards
 Under Real matches, select **View scorecard** on a started game. Use the innings buttons to change innings. The server uses the existing CRICKETDATA_KEY and GET /api/fixtures/:id/scorecard for IDs in the cached list only. The [CricketData scorecard API](https://cricketdata.org/javascript-nodejs-code-samples-2/) has separate coverage and credit requirements. Budget ten free credits per uncached detail request. No automatic detail polling. Reopen after ten minutes for a new live snapshot. Finished cards cache for a day and failures for five minutes. Missing fields appear as dashes. For the featured India vs Sri Lanka series the official BCCI link is also available.
+
+### Offline scorecard and voice questions
+
+Open the built app on localhost or HTTPS and let the live demo load once. Switch off the network and reload the demo. The service worker provides the public app shell. Local storage holds up to 36 public demo deliveries with a saved time. The first connection after a reload fetches the latest window. An open tab reconnects from its last sequence. Real fixtures, sign-in, chat, predictions and answers need connectivity. Clear site data to remove the offline snapshot.
+
+Where the browser exposes speech recognition, tap **Voice question**, allow microphone access and speak in English. Review or edit the transcript before pressing **Ask**. Recognition may use the browser vendor's online service. Krikbuzz sends only the submitted text to its question endpoint. Typing remains available without microphone permission.
