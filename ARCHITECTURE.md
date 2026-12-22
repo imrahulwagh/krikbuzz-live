@@ -47,3 +47,8 @@ Ask freezes the latest committed seq and scans backwards in batches up to the in
 - Score pehle database mein save hota hai aur WebSocket se fans ko milta hai. Commentary late aaye toh bhi next ball nahi rukti.
 - Agar fan puche "Who is the top scorer?", server current innings ki last saved ball ka seq fix karta hai. Us snapshot ke batting records se maximum runs milte hain. Tie hua toh saare joint leaders dikhte hain.
 - Model ke diye hue numbers use nahi hote. Model sirf approved format ya category choose kar sakta hai. Agar provider unavailable hai toh app rules mode use karti hai. Production chat ke liye moderation unavailable ho toh message publish nahi hota.
+
+## Real matches and provider limits
+A visible Real matches page checks our server every 30 seconds. Redis shares one snapshot across clients. In-play or near-start games use a three-minute refresh window, otherwise sixteen minutes. A 30-second lock prevents simultaneous fetches. A rolling Redis sorted set caps requests at 90 per 24 hours including errors, assuming Redis keeps its state. Other apps using the key and Redis resets are outside this budget. Failed refreshes expose only a generic state and the previous timestamped snapshot for up to a day. No provider payload is written to demo tables.
+
+Walkthrough — Demo ka data simulator se aata hai. Real matches ka score API se aata hai. 50 fans ek saath page kholte hain toh Redis lock ki wajah se ek request provider ko jaati hai. Baaki fans cached score dekhte hain ya refresh ka wait karte hain. Agar key missing hai toh sirf official schedule aur links dikhte hain.

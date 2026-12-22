@@ -40,3 +40,13 @@ Sign in and type "Who is the top scorer?", "Who took the most wickets?", "How ma
 Optional model mode uses AI_URL (full OpenAI-compatible chat completions URL), AI_MODEL and AI_KEY in the server environment. Configure moderation separately. With a provider, each ball sends one compact facts request, each supported question sends its text for classification and each completed innings sends candidate highlights. At two-second intervals that is about 43,200 commentary requests daily. Check quotas and set a hard spending limit before enabling any metered endpoint. No service is enabled by default.
 
 Run `node tests/ask.mjs` on a running disposable instance. For the delayed model test, use a separate EMPTY migrated database, running Redis and a stopped app. Run `node --env-file=.env --import tsx tests/slow-provider.mjs`. This seeds 119 deliveries and launches a temporary app with a loopback mock endpoint. The mock does not validate a real model.
+
+## Real matches (optional, read-only)
+
+Open http://localhost:3000/#matches to see the [BCCI schedule](https://www.bcci.tv/news/article/indias-squads-for-muthoot-fincorp-white-ball-series-against-sl-announced) and official links. The December 2026 series cards are a fixed schedule, independent of the score provider. A scheduled start never implies play has begun.
+
+For in-app snapshots, use a [CricketData account](https://cricketdata.org/signup.aspx) and review its [pricing](https://cricketdata.org/pricing/) and [terms](https://cricketdata.org/terms-of-use/) before enabling. In the private root .env file add CRICKETDATA_KEY with your own key. Restart npm start. Never put a provider key in a VITE_ variable, screenshot, chat or commit. Leaving it blank disables all provider requests. Check provider permission before publishing scores publicly.
+
+GET /api/fixtures returns normalized score snapshots from the first currentMatches page. Coverage depends on the provider. These scores may be delayed or missing. The separate demo at /#demo retains its own WebSocket, commentary, predictions, chat and match questions. No real-world odds or simulated scores are attached to actual teams.
+
+Run node tests/fixtures.mjs on a test instance with CRICKETDATA_KEY unset after installing Playwright Chromium. It exercises disabled mode and mocked snapshots.

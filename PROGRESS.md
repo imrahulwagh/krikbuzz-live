@@ -23,3 +23,7 @@
 
 ## 22 December • clean installation repair
 - Reproduced missing workspace entries with npm 11.6.2. Regenerated the lockfile without changing dependency versions. Clean Linux npm ci, Prisma generation, lint, typecheck, unit tests and build passed. Windows x64 dependency resolution passed a dry run. Native Windows installation awaits verification.
+
+## 22 December • real match view
+- Added separate real match schedule, BCCI links, provider score cards, filtering, caching and free-tier request limits. Demo API and scoring remain independent.
+- 17 unit tests, lint, typecheck, production build, browser checks at 320/390/1440 and 50-client replay checks passed. Tested Redis quota and concurrency using a simulated upstream. Actual CricketData access and individual fixture coverage await the owner's free API key. No deployment or paid plan enabled.
