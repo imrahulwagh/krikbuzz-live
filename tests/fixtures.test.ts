@@ -101,3 +101,59 @@ test("cricScore surfaces a live match beyond 25 results and strips team abbrevia
   });
   expect(result.matches[1].phase).toBe("Upcoming");
 });
+
+import { scorecard, parseCard } from "../apps/server/src/fixtures";
+const detailed = {
+  status: "success",
+  data: {
+    id: "t1",
+    apikey: "private",
+    scorecard: [
+      {
+        inning: "A",
+        batting: [
+          {
+            batsman: { name: "A Sharma" },
+            r: 0,
+            b: 2,
+            "dismissal-text": "not out",
+          },
+        ],
+        bowling: [{ bowler: { name: "B Roy" }, o: 0.2, r: 0, w: 0, eco: 0 }],
+        extras: { r: 0 },
+      },
+    ],
+  },
+};
+test("scorecards require known fixture, retain zeros, strip secrets and reuse cache", async () => {
+  const store = storage();
+  const request = vi.fn(async () => Response.json(detailed));
+  expect((await scorecard(store, "test", "t1", request)).state).toBe("missing");
+  await fixtures(store, "test", async () => Response.json(valid));
+  const card = await scorecard(store, "test", "t1", request);
+  expect(card).toMatchObject({
+    state: "ready",
+    card: {
+      scorecard: [
+        {
+          batting: [{ batsman: "A Sharma", r: 0 }],
+          bowling: [{ bowler: "B Roy", eco: 0 }],
+        },
+      ],
+    },
+  });
+  expect(JSON.stringify(card)).not.toContain("private");
+  expect(await scorecard(store, "test", "t1", request)).toEqual(card);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(parseCard(detailed, "different")).toBeNull();
+});
+test("plan errors produce a cached unavailable state, never fake players", async () => {
+  const store = storage();
+  await fixtures(store, "test", async () => Response.json(valid));
+  const request = vi.fn(async () => Response.json({ status: "failure" }));
+  for (let i = 0; i < 2; i++)
+    expect(await scorecard(store, "test", "t1", request)).toEqual({
+      state: "unavailable",
+    });
+  expect(request).toHaveBeenCalledTimes(1);
+});

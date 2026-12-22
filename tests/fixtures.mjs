@@ -27,7 +27,7 @@ try {
               id: "2",
               teams: ["India", "Sri Lanka"],
               phase: "In play",
-              time: Date.now(),
+              time: Date.UTC(2026, 11, 22, 13, 30),
               score: [],
               scoreText: [{ team: "India", text: "74/1 (8.2)" }],
             },
@@ -55,6 +55,38 @@ try {
     await page.getByLabel("Search teams").fill("india");
     await page.getByText("74/1 (8.2)").waitFor();
     assert.equal(await page.locator(".games article").count(), 1);
+    await page.route("**/api/fixtures/2/scorecard", (route) =>
+      route.fulfill({
+        json: {
+          state: "ready",
+          card: {
+            scorecard: [
+              {
+                inning: "Sri Lanka Inning 1",
+                batting: [{ batsman: "Test batter", r: 10 }],
+                bowling: [{ bowler: "Test bowler", w: 1 }],
+              },
+              {
+                inning: "India Inning 1",
+                batting: [{ batsman: "Second batter", r: 0 }],
+              },
+            ],
+          },
+        },
+      }),
+    );
+    await page.getByText("View scorecard").click();
+    await page.getByText("Second batter").waitFor();
+    await page.getByRole("button", { name: "Sri Lanka Inning 1" }).click();
+    await page.getByText("Test bowler").waitFor();
+    await page.getByText("Open BCCI match centre").waitFor();
+    await page.keyboard.press("Escape");
+    await page.route("**/api/fixtures/2/scorecard", (route) =>
+      route.fulfill({ json: { state: "unavailable" } }),
+    );
+    await page.getByText("View scorecard").click();
+    await page.getByText(/Player details unavailable/).waitFor();
+    await page.getByRole("button", { name: "Close scorecard" }).click();
     await page.getByRole("button", { name: "Finished" }).click();
     await page.getByText(/No matching fixtures/).waitFor();
     await page.getByText("Live demo", { exact: true }).click();

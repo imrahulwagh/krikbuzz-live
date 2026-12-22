@@ -30,3 +30,7 @@
 
 ## 22 December • live fixture discovery
 - Replaced the offset-zero query with cricScore, preserved the Redis quota, added live-first ordering and team search. Tested a mocked live fixture following 25 results. All 18 unit tests, lint, types, build, three browser sizes, 50-client delivery and replay passed locally. Individual real-match coverage still needs verification with the local key.
+
+## 22 December • detailed scorecards and simulator contention
+- Added on-demand player tables, innings selection, free credit accounting and BCCI fallback. Prevented overlapping simulator tasks. The reported Windows transaction timeout was not reproduced locally.
+- Passed 20 unit tests, typecheck, lint, build, 50-client replay, Redis weighted quota and three browser widths using simulated scorecard responses. Live scorecard entitlement is unverified.

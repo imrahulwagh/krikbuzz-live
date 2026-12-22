@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, CalendarDays } from "lucide-react";
 import type { fixtures } from "../../server/src/fixtures";
 
+import { Scorecard } from "./Scorecard";
 const series = [
   { day: 22, city: "Rajkot", link: "237265/india-vs-sri-lanka" },
   { day: 24, city: "Cuttack", link: "237266/More" },
@@ -20,6 +21,17 @@ const ist = new Intl.DateTimeFormat("en-IN", {
 });
 type Feed = Awaited<ReturnType<typeof fixtures>>;
 export function Fixtures() {
+  const [detail, openCard] = useState<Feed["matches"][number]>();
+  const official =
+    detail &&
+    detail.teams.includes("India") &&
+    detail.teams.includes("Sri Lanka")
+      ? series.find(
+          (x) =>
+            Math.abs(detail.time - Date.UTC(2026, 11, x.day, 13, 30)) <
+            43200000,
+        )
+      : undefined;
   const [feed, set] = useState<Feed>();
   const [now, tick] = useState(Date.now);
   const [query, search] = useState("");
@@ -165,6 +177,9 @@ export function Fixtures() {
                     </div>
                   ))}
                   <p>{g.status}</p>
+                  {g.phase !== "Upcoming" && (
+                    <button onClick={() => openCard(g)}>View scorecard</button>
+                  )}
                 </article>
               ))}
             </div>
@@ -173,13 +188,25 @@ export function Fixtures() {
         {feed?.state === "ready" && !feed.matches.length && (
           <p>No matches reported.</p>
         )}
+        {detail && (
+          <Scorecard
+            game={detail}
+            close={() => openCard(undefined)}
+            official={
+              official
+                ? "https://www.bcci.tv/matches/" + official.link
+                : undefined
+            }
+          />
+        )}
         <footer>
           Source ·{" "}
           <a href="https://cricketdata.org/" target="_blank" rel="noreferrer">
             CricketData
           </a>{" "}
-          · Read-only scores. Predictions, chat and questions are available in
-          the demo.
+          · Detailed cards may use 10 free credits per uncached request.
+          Read-only scores. Predictions, chat and questions are available in the
+          demo.
         </footer>
       </section>
     </div>

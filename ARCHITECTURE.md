@@ -54,3 +54,7 @@ A visible Real matches page checks our server every 30 seconds. Redis shares one
 Walkthrough — Demo ka data simulator se aata hai. Real matches ka score API se aata hai. 50 fans ek saath page kholte hain toh Redis lock ki wajah se ek request provider ko jaati hai. Baaki fans cached score dekhte hain ya refresh ka wait karte hain. Agar key missing hai toh sirf official schedule aur links dikhte hain.
 
 The score board uses cricScore instead of the first currentMatches page. It sorts in-play matches first, upcoming games by start time and recent results newest first. Match phase comes from provider flags, never the scheduled start. Compact team scores stay as text so missing data never becomes a fabricated zero. A new snapshot key prevents old completed-only pages from being reused while keeping the existing request budget.
+
+The scorecard route reserves ten units in the same rolling 90-unit Redis budget as the fixture list. It never substitutes demo data for real player statistics. Only provider fields on the allowlist are returned. The selected innings defaults to the most recent.
+
+The demo scheduler shares one pending tick per process across admin and timer requests. The database row lock still coordinates separate processes. Prisma waits up to five seconds for a transaction slot. A slow database can still delay a delivery beyond three seconds. Diagnose recurring P2028 errors with connection counts, PostgreSQL logs and Docker resource usage.

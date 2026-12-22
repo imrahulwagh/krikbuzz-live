@@ -1,4 +1,4 @@
-import { fixtures } from "./fixtures";
+import { fixtures, scorecard } from "./fixtures";
 import { assistant, schedule } from "./assistant";
 import { fallback, type Delivery } from "./insights";
 import { chat } from "./chat";
@@ -26,6 +26,10 @@ app.get("/api/matches", async (_, res) =>
 app.get("/api/fixtures", async (_, res) => {
   res.set("Cache-Control", "no-store");
   res.json(await fixtures(cache, process.env.CRICKETDATA_KEY));
+});
+app.get("/api/fixtures/:id/scorecard", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json(await scorecard(cache, process.env.CRICKETDATA_KEY, req.params.id));
 });
 const matchId = "demo";
 const base = "/api/matches/demo";
@@ -63,22 +67,39 @@ app.get(base + "/balls", async (req, res) => {
   if (!Number.isSafeInteger(since) || since < 0) return res.sendStatus(400);
   res.json({ balls: (await history(since)).map(message) });
 });
-async function tick() {
-  const row = await db.$transaction(async (tx) => {
-    const m = await lockedMatch(tx);
-    const last = await tx.ball.findFirst({
-      where: { matchId },
-      orderBy: { seq: "desc" },
-    });
-    if (last && Date.now() - last.createdAt.getTime() < 1500) return;
-    const { state, data } = deliver(m.state as State, randomOutcome());
-    await settle(tx, data);
-    const seq = m.seq + 1;
-    await tx.match.update({ where: { id: matchId }, data: { seq, state } });
-    return tx.ball.create({
-      data: { matchId, seq, data, commentary: fallback(data), source: "rules" },
-    });
+let running: Promise<void> | undefined;
+function tick() {
+  running ??= writeDelivery().finally(() => {
+    running = undefined;
   });
+  return running;
+}
+async function writeDelivery() {
+  const row = await db.$transaction(
+    async (tx) => {
+      const m = await lockedMatch(tx);
+      const last = await tx.ball.findFirst({
+        select: { createdAt: true },
+        where: { matchId },
+        orderBy: { seq: "desc" },
+      });
+      if (last && Date.now() - last.createdAt.getTime() < 1500) return;
+      const { state, data } = deliver(m.state as State, randomOutcome());
+      await settle(tx, data);
+      const seq = m.seq + 1;
+      await tx.match.update({ where: { id: matchId }, data: { seq, state } });
+      return tx.ball.create({
+        data: {
+          matchId,
+          seq,
+          data,
+          commentary: fallback(data),
+          source: "rules",
+        },
+      });
+    },
+    { maxWait: 5000, timeout: 5000 },
+  );
   if (row) {
     await cache.publish("demo:balls", JSON.stringify(message(row)));
     schedule(row.seq, row.data as Delivery);

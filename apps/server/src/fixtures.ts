@@ -113,8 +113,9 @@ const prefix = "cricketdata:v1:";
 const reserve = `
 local now=tonumber(ARGV[1])
 redis.call('ZREMRANGEBYSCORE',KEYS[1],'-inf',now-86400000)
-if redis.call('ZCARD',KEYS[1])>=90 then return 0 end
-redis.call('ZADD',KEYS[1],now,ARGV[2])
+local cost=tonumber(ARGV[3] or '1')
+if redis.call('ZCARD',KEYS[1])+cost>90 then return 0 end
+for i=1,cost do redis.call('ZADD',KEYS[1],now,ARGV[2]..':'..i) end
 redis.call('EXPIRE',KEYS[1],86401)
 return 1`;
 export async function fixtures(
@@ -164,5 +165,137 @@ export async function fixtures(
     return { ...snapshot, state: "ready" };
   } catch {
     return { ...stale, state: "unavailable" };
+  }
+}
+
+const value = z.union([z.number(), z.string()]).nullish();
+const person = z
+  .union([z.string(), z.object({ name: z.string() })])
+  .transform((v) => (typeof v === "string" ? v : v.name));
+const detailed = z.object({
+  id: z.string(),
+  venue: z.string().nullish(),
+  status: z.string().nullish(),
+  score: z.array(inning).nullish(),
+  scorecard: z
+    .array(
+      z.object({
+        inning: z.string(),
+        totals: z
+          .object({
+            R: value,
+            W: value,
+            O: value,
+            r: value,
+            w: value,
+            o: value,
+          })
+          .nullish(),
+        extras: z
+          .object({
+            r: value,
+            b: value,
+            lb: value,
+            w: value,
+            nb: value,
+            p: value,
+          })
+          .nullish(),
+        batting: z
+          .array(
+            z.object({
+              batsman: person,
+              "dismissal-text": z.string().nullish(),
+              dismissal: z.string().nullish(),
+              r: value,
+              b: value,
+              "4s": value,
+              "6s": value,
+              sr: value,
+            }),
+          )
+          .nullish(),
+        bowling: z
+          .array(
+            z.object({
+              bowler: person,
+              o: value,
+              m: value,
+              r: value,
+              w: value,
+              eco: value,
+              wd: value,
+              nb: value,
+            }),
+          )
+          .nullish(),
+      }),
+    )
+    .min(1),
+});
+export type Card = z.output<typeof detailed>;
+export function parseCard(raw: unknown, id: string) {
+  const response = z
+    .object({ status: z.literal("success"), data: detailed })
+    .safeParse(raw);
+  if (!response.success || response.data.data.id !== id) return null;
+  const card = response.data.data;
+  return card.scorecard.some((x) => x.batting?.length || x.bowling?.length)
+    ? card
+    : null;
+}
+export async function scorecard(
+  store: Store,
+  key: string | undefined,
+  id: string,
+  request = fetch,
+) {
+  if (!key?.trim()) return { state: "disabled" };
+  if (!/^[a-z0-9-]{1,80}$/i.test(id)) return { state: "missing" };
+  const list = await store.get(prefix + "cricScore");
+  const match =
+    list && (JSON.parse(list) as Snapshot).matches.find((m) => m.id === id);
+  if (!match) return { state: "missing" };
+  if (match.phase === "Upcoming") return { state: "upcoming" };
+  const name = prefix + "card:" + id;
+  const saved = await store.get(name);
+  if (saved)
+    return JSON.parse(saved) as {
+      state: string;
+      card?: Card;
+      fetchedAt?: number;
+    };
+  if (!(await store.set(name + ":lock", "1", { NX: true, EX: 15 })))
+    return { state: "waiting" };
+  // Reserve ten credits even if the provider fails. Keep the fixture budget shared.
+  if (
+    !(await store.eval(reserve, {
+      keys: [prefix + "quota"],
+      arguments: [String(Date.now()), randomUUID(), "10"],
+    }))
+  )
+    return { state: "limit" };
+  try {
+    const url = new URL("https://api.cricapi.com/v1/match_scorecard");
+    url.searchParams.set("apikey", key.trim());
+    url.searchParams.set("offset", "0");
+    url.searchParams.set("id", id);
+    const r = await request(url, {
+      signal: AbortSignal.timeout(7000),
+      redirect: "error",
+    });
+    if (!r.ok) throw Error();
+    const card = parseCard(await r.json(), id);
+    if (!card) throw Error();
+    const snapshot = { state: "ready", card, fetchedAt: Date.now() };
+    await store.set(name, JSON.stringify(snapshot), {
+      EX: match.phase === "Finished" ? 86400 : 600,
+    });
+    return snapshot;
+  } catch {
+    await store.set(name, JSON.stringify({ state: "unavailable" }), {
+      EX: 300,
+    });
+    return { state: "unavailable" };
   }
 }

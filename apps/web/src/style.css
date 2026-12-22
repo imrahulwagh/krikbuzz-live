@@ -437,3 +437,48 @@ input {
   gap: 8px;
   flex-wrap: wrap;
 }
+dialog.fullcard {
+  width: min(760px, 96vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: clamp(14px, 3vw, 26px);
+}
+.fullcard .row {
+  padding-top: 0;
+}
+.fullcard .row h3 {
+  margin: 0;
+}
+.fullcard a {
+  display: inline-block;
+  color: #8edcf8;
+  margin: 12px 0;
+}
+.fullcard .statwrap {
+  overflow-x: auto;
+  margin: 16px 0;
+}
+.fullcard caption {
+  text-align: left;
+  font-weight: bold;
+  color: var(--green);
+  margin-bottom: 8px;
+}
+.fullcard td,
+.fullcard th {
+  padding: 10px 6px;
+}
+.fullcard td:first-child {
+  min-width: 125px;
+}
+.fullcard td p {
+  font-size: 12px;
+}
+.fullcard button[aria-pressed="true"] {
+  background: var(--green);
+  color: #101921;
+}
+.games article button {
+  justify-self: start;
+  align-self: end;
+}
