@@ -65,3 +65,19 @@ Where the browser exposes speech recognition, tap **Voice question**, allow micr
 The shield beside each team identifies Mumbai Waves or Pune Falcons. The batting side appears first. The asterisk marks the striker during play. Partnership counts team runs since the last wicket, including extras. Each bar uses the latest cumulative over total from the recent delivery window, so the last bar can change during an over. Up to six overs appear. The chart never projects a final score.
 
 Use the sun or moon to change themes. On smaller screens, the bottom controls move keyboard focus to the corresponding section. Reduced motion disables the celebration animation. Only the simulated match has predictions, Ask and fan chat.
+
+### Local AI on Windows with Docker Desktop
+
+Stop the existing Node server. From the repository root, with your existing .env and migrated database, run the following in PowerShell.
+
+```powershell
+npm run ai:setup
+npm run build
+npm run start:ai
+```
+
+Setup starts the database, Redis and an optional Ollama container on loopback port 11434. The first run downloads the Docker image and Qwen2.5 1.5B model (about 986 MB for the weights alone). Allow several GB of disk space. No API key or hosted AI account is required. The model remains in the models volume. If setup reports FAIL, run `npm run ai:check` again before starting. This checks five synthetic examples without writing to the match database. A pass is a smoke test, not a general accuracy guarantee.
+
+On later starts use `docker compose up -d postgres redis ollama` then `npm run start:ai`. This process overrides both model destinations and removes inherited provider keys in memory. It leaves .env untouched. For a low-memory machine, stop Node, run `docker compose stop ollama` and use `npm start` to return to your original configuration.
+
+Commentary latency consistently above 2 seconds means a single worker may fall behind. Live scores continue with factual fallback lines. Chat returns an error if configured moderation fails. The AI label is shown only on model-selected commentary. Check chat and Ask while the simulator runs to evaluate performance under contention.

@@ -45,3 +45,6 @@ Lint, typecheck, 26 unit tests and build passed. Local Chromium at 320, 390 and 
 
 ### Responsive match dashboard
 Added two themes, team shields, recent over chart, outcome animations and mobile section navigation. Passed lint, typecheck, 26 unit tests, build and Chromium 320/390/1440 including theme switching, mobile keyboard focus and offline reload. Local contract run received all 250 updates on 50 clients (9 ms maximum) and passed replay. These numbers exclude public network latency.
+
+### Local AI profile
+Added Docker Ollama setup, launch and five synthetic diagnostics. Lint, typecheck, 27 tests, build, 50 clients, replay, browser widths 320/390/1440, mocked diagnostics and delayed-provider innings test passed. Docker and real model performance on Windows still require verification.

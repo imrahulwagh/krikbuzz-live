@@ -1,3 +1,4 @@
+import { jsonMode, localURL } from "./local-model";
 import { z } from "zod";
 import type { deliver } from "../../../packages/cricket-engine";
 import { players, teams } from "../../../packages/cricket-engine/teams";
@@ -44,7 +45,7 @@ export async function model(task: string, data: unknown) {
     const r = await fetch(url, {
       method: "POST",
       redirect: "error",
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(url === localURL ? 9000 : 3500),
       headers: {
         "Content-Type": "application/json",
         ...(key ? { Authorization: "Bearer " + key } : {}),
@@ -52,6 +53,7 @@ export async function model(task: string, data: unknown) {
       body: JSON.stringify({
         model: process.env.AI_MODEL,
         temperature: 0,
+        ...jsonMode(url),
         max_tokens: 120,
         messages: [
           {
@@ -80,10 +82,12 @@ const formats = [
 export async function commentary(b: Delivery, ask = model) {
   const f = facts(b);
   const result = await ask(
-    'Compose one commentary line using exactly one supplied pattern. Return {"pattern":"..."} with placeholders intact.',
+    'Choose the best commentary pattern for this delivery. Return JSON {"index":1} with a zero-based integer index into patterns.',
     { facts: f, patterns: formats },
   );
-  const pattern = result?.pattern;
+  const pattern = Number.isInteger(result?.index)
+    ? formats[result.index]
+    : result?.pattern;
   if (!formats.includes(pattern))
     return { commentary: fallback(b), source: "rules" };
   return {

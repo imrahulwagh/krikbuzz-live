@@ -9,5 +9,14 @@ services:
   redis:
     image: redis:7-alpine
     ports: ["127.0.0.1:6379:6379"]
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    ports: ["127.0.0.1:11434:11434"]
+    environment:
+      OLLAMA_CONTEXT_LENGTH: "2048"
+      OLLAMA_KEEP_ALIVE: "15m"
+    volumes: ["models:/root/.ollama"]
 volumes:
   database:
+  models:

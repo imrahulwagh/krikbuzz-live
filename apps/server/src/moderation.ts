@@ -1,3 +1,4 @@
+import { jsonMode, localURL } from "./local-model";
 import { z } from "zod";
 function normalize(text: string) {
   return text
@@ -46,7 +47,8 @@ export async function allowed(text: string, request = fetch) {
   const key = process.env.MODERATION_KEY;
   const res = await request(url, {
     method: "POST",
-    signal: AbortSignal.timeout(4000),
+    redirect: "error",
+    signal: AbortSignal.timeout(url === localURL ? 10000 : 4000),
     headers: {
       "Content-Type": "application/json",
       ...(key ? { Authorization: "Bearer " + key } : {}),
@@ -54,6 +56,7 @@ export async function allowed(text: string, request = fetch) {
     body: JSON.stringify({
       model,
       temperature: 0,
+      ...jsonMode(url),
       messages: [
         {
           role: "system",

@@ -58,3 +58,6 @@ The score board uses cricScore instead of the first currentMatches page. It sort
 The scorecard route reserves ten units in the same rolling 90-unit Redis budget as the fixture list. It never substitutes demo data for real player statistics. Only provider fields on the allowlist are returned. The selected innings defaults to the most recent.
 
 The demo scheduler shares one pending tick per process across admin and timer requests. The database row lock still coordinates separate processes. Prisma waits up to five seconds for a transaction slot. A slow database can still delay a delivery beyond three seconds. Diagnose recurring P2028 errors with connection counts, PostgreSQL logs and Docker resource usage.
+
+### Local inference
+The optional ai Compose profile exposes Ollama only on the host loopback interface. The host Node process uses JSON mode and separate deadlines for insights (9 seconds) and moderation (10 seconds). The model selects a pattern by index, classifies questions against supported intents and ranks supplied highlights. The server owns the score arithmetic. Chat text is classified as untrusted input. A configured moderator must return a valid boolean decision. No browser receives model credentials. A hosted deployment would need its own reachable inference service.

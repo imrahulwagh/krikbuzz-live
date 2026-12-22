@@ -40,6 +40,9 @@
     "zod": "^4.6.7"
   },
   "scripts": {
+    "ai:setup": "docker compose up -d postgres redis ollama && node --import tsx scripts/local-ai.ts setup",
+    "ai:check": "node --import tsx scripts/local-ai.ts check",
+    "start:ai": "node --env-file-if-exists=.env --import tsx scripts/local-ai.ts start",
     "start": "node --env-file-if-exists=.env --import tsx apps/server/src/index.ts",
     "build": "vite build apps/web",
     "typecheck": "tsc",
