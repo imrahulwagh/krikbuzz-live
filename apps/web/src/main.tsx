@@ -220,6 +220,13 @@ function App() {
           </div>
           {!real && <small role="status">● {status}</small>}
         </div>
+        {!real && (
+          <Alerts
+            key={name}
+            signedIn={!!name}
+            login={() => dialog.current?.showModal()}
+          />
+        )}
         {real ? (
           <Fixtures />
         ) : !b ? (
@@ -385,7 +392,6 @@ function App() {
                 </section>
               </div>
               <aside>
-                {name && <Alerts />}{" "}
                 <FanZone
                   ball={b}
                   name={name}

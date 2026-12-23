@@ -27,12 +27,19 @@ try {
     });
   });
   await page.goto("http://127.0.0.1:3000/#demo");
-  await page.getByText("Sign in", { exact: true }).first().click();
+  await page.getByText("Wicket alerts · Sign in").click();
+  await page.route(
+    "**/api/matches/demo/alerts",
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
   await page.getByText("Create account").click();
   await page.getByLabel("Name").fill("QA");
   await page.getByLabel("Email").fill(crypto.randomUUID() + "@example.com");
   await page.getByLabel("Password").fill(crypto.randomUUID());
   await page.getByText("Continue").click();
+  await page.getByText(/Could not load alerts/).waitFor();
+  await page.getByText("Wicket alerts · Retry").click();
   for (const [action, from, to] of [
     ["POST", "Off", "On"],
     ["DELETE", "On", "Off"],

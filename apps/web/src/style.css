@@ -860,3 +860,22 @@ main > .row small {
 [data-theme="light"] .bars > div:last-child div {
   background: #439618;
 }
+.wicket-settings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+}
+.wicket-settings p {
+  font-size: 13px;
+}
+.wicket-settings button {
+  background: #193348;
+  color: #9fe7fa;
+  border: 1px solid #3d6179;
+}
+.wicket-settings button[aria-pressed="true"] {
+  background: var(--green);
+  color: #101921;
+}

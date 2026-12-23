@@ -60,3 +60,6 @@ Windows run passed all five functional checks but both statistical answers used 
 
 ### Wicket Web Push and Windows AI result
 Windows live AI test passed 5/5 and both model classifications. Added authenticated demo alerts, signing key setup and service worker handling. Passed lint, typecheck, build, 30 tests and mock AI browser checks. Chromium opt-in and opt-out passed with simulated permission and push subscription on isolated Postgres and Redis. Actual OS notification delivery is unverified.
+
+### Discoverable demo alerts
+Moved the alerts control above the demo scoreboard, independent of delivery loading. Added guest sign-in, setup and browser guidance, and retry after a failed request. Passed lint, typecheck, 30 unit tests, build, simulated Chromium alert sign-in, 503 recovery, subscribe/unsubscribe and browser checks at 320/390/1440. Windows notification delivery remains unverified.
