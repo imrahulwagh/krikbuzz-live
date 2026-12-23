@@ -13,6 +13,28 @@ export function Alerts({
 
   const [key, setKey] = useState("");
   const [on, setOn] = useState(false);
+  const [tabOnly, setTabOnly] = useState(false);
+  const [offer, setOffer] = useState(false);
+  useEffect(() => {
+    if (!tabOnly) return;
+    function notify(e: Event) {
+      const { seq, body } = (e as CustomEvent).detail;
+      navigator.serviceWorker.ready
+        .then((reg) =>
+          reg.showNotification("Wicket · Krikbuzz demo", {
+            body,
+            tag: "demo-wicket-" + seq,
+          }),
+        )
+        .catch(() =>
+          setNote(
+            "Browser notification failed. Check notification permissions.",
+          ),
+        );
+    }
+    window.addEventListener("demo-wicket", notify);
+    return () => window.removeEventListener("demo-wicket", notify);
+  }, [tabOnly]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const headers = {
@@ -90,55 +112,91 @@ export function Alerts({
     };
   }, [attempt, signedIn]);
   async function toggle() {
+    if (tabOnly) {
+      setTabOnly(false);
+      setNote("");
+      return;
+    }
     setBusy(true);
     setNote("");
+    setOffer(false);
+    let stage = "Permission";
     try {
-      if (!on && (await Notification.requestPermission()) !== "granted") {
-        setNote("Allow notifications in your browser to enable alerts.");
+      if (
+        !on &&
+        Notification.permission !== "granted" &&
+        (await Notification.requestPermission()) !== "granted"
+      ) {
+        setNote(
+          "Allow notifications for localhost in site settings and refresh.",
+        );
         return;
       }
+      stage = "Browser subscription";
       const manager = (await navigator.serviceWorker.ready).pushManager;
       let sub = await manager.getSubscription();
-      if (on) {
-        if (!(await fetch(url, { method: "DELETE", headers })).ok)
-          throw Error();
-        setOn(false);
-        await sub?.unsubscribe();
-      } else {
-        if (sub && sub.options.applicationServerKey) {
-          const old = btoa(
-            String.fromCharCode(
-              ...new Uint8Array(sub.options.applicationServerKey),
-            ),
-          )
-            .replaceAll("+", "-")
-            .replaceAll("/", "_")
-            .replace(/=+$/, "");
-          if (old !== key) {
-            await sub.unsubscribe();
-            sub = null;
-          }
+      if (!on) {
+        const bytes = Uint8Array.from(
+          atob(key.replaceAll("-", "+").replaceAll("_", "/")),
+          (c) => c.charCodeAt(0),
+        );
+        const previous = sub?.options.applicationServerKey;
+        if (
+          sub &&
+          previous &&
+          (previous.byteLength !== bytes.length ||
+            new Uint8Array(previous).some((v, i) => v !== bytes[i]))
+        ) {
+          await sub.unsubscribe();
+          sub = null;
         }
         sub ??= await manager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: key,
+          applicationServerKey: bytes,
         });
-        if (
-          !(
-            await fetch(url, {
-              method: "POST",
-              headers,
-              body: JSON.stringify(sub),
-            })
-          ).ok
-        )
-          throw Error();
-        setOn(true);
       }
-    } catch {
+      stage = "Server registration";
+      const response = await fetch(url, {
+        method: on ? "DELETE" : "POST",
+        headers,
+        body: on ? undefined : JSON.stringify(sub),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) {
+        if (response.status === 401) {
+          setKey("");
+          setState("Sign in");
+          setNote("Session expired. Sign in again.");
+          return;
+        }
+        setNote(
+          response.status === 400
+            ? "Server rejected this browser subscription (400). Try a standard Chrome or Edge window."
+            : "Alert server returned " +
+                response.status +
+                ". Check Redis and retry.",
+        );
+        setOffer(!on && response.status === 400);
+        return;
+      }
+      if (on) {
+        setOn(false);
+        stage = "Browser removal";
+        await sub?.unsubscribe();
+      } else setOn(true);
+    } catch (error) {
+      const code =
+        error instanceof DOMException ? error.name : "Connection error";
       setNote(
-        "Could not update alerts. Check browser permissions and connectivity.",
+        stage +
+          " failed (" +
+          code +
+          "). " +
+          (stage === "Browser subscription"
+            ? "Try a regular Chrome or Edge window, or use tab alerts."
+            : "Check your connection and retry."),
       );
+      setOffer(!on && stage === "Browser subscription");
     } finally {
       setBusy(false);
     }
@@ -147,7 +205,7 @@ export function Alerts({
     <div className="wicket-settings">
       <button
         disabled={busy || state === "Checking" || state === "Unavailable"}
-        aria-pressed={key ? on : undefined}
+        aria-pressed={key ? on || tabOnly : undefined}
         onClick={
           state === "Sign in"
             ? login
@@ -157,8 +215,33 @@ export function Alerts({
         }
       >
         <Bell size={16} />
-        Wicket alerts · {key ? (on ? "On" : "Off") : state}
+        Wicket alerts ·{" "}
+        {tabOnly ? "Tab only" : key ? (on ? "On" : "Off") : state}
       </button>
+      {offer && (
+        <button
+          onClick={async () => {
+            try {
+              const reg = await navigator.serviceWorker.ready;
+              await reg.showNotification("Krikbuzz demo", {
+                body: "Wicket alerts enabled while this demo tab stays open.",
+                tag: "krik-test",
+              });
+              setOffer(false);
+              setTabOnly(true);
+              setNote(
+                "Keep this demo tab open. Reloading turns tab alerts off.",
+              );
+            } catch {
+              setNote(
+                "Browser blocked the test notification. Check site permissions.",
+              );
+            }
+          }}
+        >
+          Use tab alerts
+        </button>
+      )}
       <p role="status">
         {note ||
           (signedIn

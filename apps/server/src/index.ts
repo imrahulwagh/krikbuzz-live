@@ -130,7 +130,7 @@ const clients = new Map<
   WebSocket,
   { last: number; replay: boolean; queue: Event[] }
 >();
-function send(ws: WebSocket, event: Event) {
+function send(ws: WebSocket, event: Event, replayed = false) {
   const c = clients.get(ws);
   if (!c || event.seq <= c.last) return;
   if (c.replay) {
@@ -139,7 +139,7 @@ function send(ws: WebSocket, event: Event) {
   }
   if (event.seq !== c.last + 1 || ws.bufferedAmount > 4000000)
     return ws.close(1013, "Reconnect with last seq");
-  ws.send(JSON.stringify(event));
+  ws.send(JSON.stringify({ ...event, replayed }));
   c.last = event.seq;
 }
 hub.on("connection", (ws, req) => {
@@ -155,7 +155,7 @@ hub.on("connection", (ws, req) => {
   history(last)
     .then((rows) => {
       c.replay = false;
-      for (const row of rows) send(ws, message(row));
+      for (const row of rows) send(ws, message(row), true);
       for (const item of c.queue) send(ws, item);
       c.queue = [];
     })

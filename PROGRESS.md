@@ -63,3 +63,6 @@ Windows live AI test passed 5/5 and both model classifications. Added authentica
 
 ### Discoverable demo alerts
 Moved the alerts control above the demo scoreboard, independent of delivery loading. Added guest sign-in, setup and browser guidance, and retry after a failed request. Passed lint, typecheck, 30 unit tests, build, simulated Chromium alert sign-in, 503 recovery, subscribe/unsubscribe and browser checks at 320/390/1440. Windows notification delivery remains unverified.
+
+### Alert registration recovery
+Added binary application server key handling and distinct browser, permission and HTTP errors. Added explicit tab-only notifications for new streamed wickets when registration fails. Passed lint, typecheck, build, 30 unit tests, mocked Chromium registration failure, tab fallback, 400 recovery and subscription removal, plus 50-client contract and replay. Original Windows failure stage and OS delivery remain unverified.

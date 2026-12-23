@@ -139,6 +139,23 @@ function App() {
           if (b.type !== "ball" || b.seq <= last) return;
           if (b.seq !== last + 1) return ws.close();
           last = b.seq;
+          if (b.isWicket && b.replayed === false)
+            window.dispatchEvent(
+              new CustomEvent("demo-wicket", {
+                detail: {
+                  seq: b.seq,
+                  body:
+                    teams[b.innings - 1] +
+                    " " +
+                    b.totalRuns +
+                    "/" +
+                    b.wickets +
+                    " (" +
+                    b.overs +
+                    " ov)",
+                },
+              }),
+            );
           setStatus("Live");
           setBalls((old) =>
             [b, ...(old === saved?.balls ? [] : old)].slice(0, 36),

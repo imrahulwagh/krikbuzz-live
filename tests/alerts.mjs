@@ -8,6 +8,14 @@ try {
   page.setDefaultTimeout(9000);
   await page.addInitScript(() => {
     let sub = null;
+    let first = true;
+    window.notifications = [];
+    ServiceWorkerRegistration.prototype.showNotification = async (
+      title,
+      options,
+    ) => {
+      window.notifications.push(options.tag);
+    };
     Object.defineProperty(Notification, "requestPermission", {
       value: async () => "granted",
     });
@@ -15,15 +23,22 @@ try {
       value: async () => sub,
     });
     Object.defineProperty(PushManager.prototype, "subscribe", {
-      value: async () =>
-        (sub = {
+      value: async (options) => {
+        if (first) {
+          first = false;
+          throw new DOMException("registration", "AbortError");
+        }
+        if (!(options.applicationServerKey instanceof Uint8Array))
+          throw Error();
+        return (sub = {
           endpoint: "https://fcm.googleapis.com/fcm/send/demo",
           options: {},
           keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
           unsubscribe: async () => {
             sub = null;
           },
-        }),
+        });
+      },
     });
   });
   await page.goto("http://127.0.0.1:3000/#demo");
@@ -40,6 +55,26 @@ try {
   await page.getByText("Continue").click();
   await page.getByText(/Could not load alerts/).waitFor();
   await page.getByText("Wicket alerts · Retry").click();
+  await page.getByText("Wicket alerts · Off").click();
+  await page.getByText(/Browser subscription failed/).waitFor();
+  await page.getByRole("button", { name: "Use tab alerts" }).click();
+  await page.getByText("Wicket alerts · Tab only").waitFor();
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new CustomEvent("demo-wicket", { detail: { seq: 991, body: "test" } }),
+    ),
+  );
+  await page.waitForFunction(() =>
+    window.notifications.includes("demo-wicket-991"),
+  );
+  await page.getByText("Wicket alerts · Tab only").click();
+  await page.route(
+    "**/api/matches/demo/alerts",
+    (route) => route.fulfill({ status: 400 }),
+    { times: 1 },
+  );
+  await page.getByText("Wicket alerts · Off").click();
+  await page.getByText(/Server rejected this browser/).waitFor();
   for (const [action, from, to] of [
     ["POST", "Off", "On"],
     ["DELETE", "On", "Off"],
