@@ -103,3 +103,9 @@ If browser push registration fails, the alert control shows the failing stage. A
 After installing dependencies and completing initial model setup, open Docker Desktop and run `npm run local`. Compose starts PostgreSQL, Redis and Ollama and waits for their health checks. Then the script generates Prisma Client, applies pending migrations, builds and starts AI mode. The first run after a Compose change may recreate containers. If a Redis subscription is lost, enable alerts again.
 
 Close older Krikbuzz tabs before opening the updated demo. With Wicket alerts on, press **Test push**. A test is limited to once per 15 seconds per account and targets the current saved device. Provider acceptance only confirms handoff. The browser confirmation means the service worker finished its notification request. OS notification settings may still silence banners. During a live demo wicket the page also shows the score in the alert status.
+
+**Test browser** asks the browser to display a local notification without contacting the push provider. **Test push** exercises the remote route. A missing acknowledgement after 30 seconds is inconclusive. With alerts enabled, live WebSocket wickets also request a local notification using the same tag as the remote push. This fallback requires an open, connected demo. It excludes replayed balls.
+
+### Two-instance contract test
+
+Start two servers on different ports sharing the same PostgreSQL database, Redis and JWT secret. Start the second after the first is ready. Set BASE_URL and SECOND_BASE_URL to their HTTP origins before running npm run test:contract. The test creates a fan account, distributes 50 clients evenly and reconnects through the second server. Use a disposable database. Local timing does not establish public internet latency.

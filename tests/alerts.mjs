@@ -80,6 +80,21 @@ try {
     ["DELETE", "On", "Off"],
   ]) {
     if (action === "DELETE") {
+      await page.getByText("Test browser", { exact: true }).click();
+      await page.getByText(/Browser accepted the local/).waitFor();
+      await page.evaluate(() =>
+        window.dispatchEvent(
+          new CustomEvent("demo-wicket", {
+            detail: { seq: 992, body: "test" },
+          }),
+        ),
+      );
+      await page.waitForFunction(
+        () =>
+          window.notifications.includes("krik-direct") &&
+          window.notifications.includes("demo-wicket-992"),
+      );
+
       await page.route("**/alerts/test", (route) =>
         route.fulfill({ status: 202 }),
       );

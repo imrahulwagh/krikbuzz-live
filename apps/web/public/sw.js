@@ -14,6 +14,7 @@ self.addEventListener("install", (e) =>
       if (!assets.length) throw Error("Missing assets");
       await cache.addAll(assets);
       await cache.put("/", page);
+      await self.skipWaiting();
     })(),
   ),
 );
@@ -45,13 +46,17 @@ self.addEventListener("push", (event) => {
           icon: "/icon.svg",
         },
       )
-      .then(async () => {
+      .then(
+        () => "wicket-test-received",
+        () => "wicket-test-failed",
+      )
+      .then(async (type) => {
         if (data.test)
           for (const client of await self.clients.matchAll({
             type: "window",
             includeUncontrolled: true,
           }))
-            client.postMessage({ type: "wicket-test-received" });
+            client.postMessage({ type });
       }),
   );
 });

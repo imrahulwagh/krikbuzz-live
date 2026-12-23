@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import WebSocket from "ws";
 const url = process.env.BASE_URL || "http://127.0.0.1:3000";
+const peer = process.env.SECOND_BASE_URL || url;
 const api = url + "/api/";
 const user = {
   name: "Test",
@@ -45,10 +46,12 @@ const latency = [];
 await Promise.all(
   Array.from(
     { length: 50 },
-    () =>
+    (_, i) =>
       new Promise((resolve, reject) => {
         const ws = new WebSocket(
-          url.replace("http", "ws") + "/ws?matchId=demo&since=" + since,
+          (i % 2 ? peer : url).replace("http", "ws") +
+            "/ws?matchId=demo&since=" +
+            since,
         );
         let last = since;
         ws.on("error", reject);
@@ -71,7 +74,7 @@ assert.equal(latency.length, 250);
 assert(Math.max(...latency) < 1000);
 // Reconnect the same logical viewer after other clients observed five balls.
 const replay = new WebSocket(
-  url.replace("http", "ws") + "/ws?matchId=demo&since=" + seq,
+  peer.replace("http", "ws") + "/ws?matchId=demo&since=" + seq,
 );
 await new Promise((resolve, reject) => {
   const timeout = setTimeout(() => reject(Error("Reconnect timeout")), 10000);

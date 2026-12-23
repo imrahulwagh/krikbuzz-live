@@ -14,12 +14,17 @@ export function Alerts({
   const [key, setKey] = useState("");
   const [on, setOn] = useState(false);
   const [tabOnly, setTabOnly] = useState(false);
+  const [diagnostic, report] = useState("");
   const [offer, setOffer] = useState(false);
   useEffect(() => {
     if (!on && !tabOnly) return;
     function ack(e: MessageEvent) {
+      if (e.data?.type === "wicket-test-failed")
+        report(
+          "Push reached the browser but notification display failed. Check site permissions.",
+        );
       if (e.data?.type === "wicket-test-received")
-        setNote(
+        report(
           "Browser received the test. If no banner appeared, check Windows notification settings and Do not disturb.",
         );
     }
@@ -27,7 +32,7 @@ export function Alerts({
     function notify(e: Event) {
       const { seq, body } = (e as CustomEvent).detail;
       setNote("Wicket · " + body);
-      if (!tabOnly) return;
+
       navigator.serviceWorker.ready
         .then((reg) =>
           reg.showNotification("Wicket · Krikbuzz demo", {
@@ -123,6 +128,38 @@ export function Alerts({
       clearTimeout(timer);
     };
   }, [attempt, signedIn]);
+  useEffect(() => {
+    if (!on) {
+      report("");
+      return;
+    }
+    if (!diagnostic.startsWith("Push service accepted")) return;
+    const id = setTimeout(
+      () =>
+        report(
+          "No push confirmation after 30 seconds. Try Test browser. Live tab alerts remain enabled.",
+        ),
+      30000,
+    );
+    return () => clearTimeout(id);
+  }, [diagnostic, on]);
+  async function testBrowser() {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification("Krikbuzz browser test", {
+        body: "Direct notification from this tab.",
+        tag: "krik-direct",
+        renotify: true,
+      } as NotificationOptions);
+      report(
+        "Browser accepted the local notification. If no banner appeared, press Win + N and check Chrome notifications and Do not disturb.",
+      );
+    } catch {
+      report(
+        "Direct notification failed. Check browser permissions for localhost.",
+      );
+    }
+  }
   async function testAlert() {
     setBusy(true);
     try {
@@ -130,10 +167,10 @@ export function Alerts({
       const sub = await reg.pushManager.getSubscription();
       if (!sub) {
         setOn(false);
-        setNote("Subscription missing. Turn alerts on again.");
+        report("Subscription missing. Turn alerts on again.");
         return;
       }
-      setNote("Sending test…");
+      report("Sending test…");
       const r = await fetch(url + "/test", {
         method: "POST",
         headers,
@@ -141,16 +178,16 @@ export function Alerts({
         signal: AbortSignal.timeout(10000),
       });
       if (r.ok)
-        setNote((old) =>
+        report((old) =>
           old === "Sending test…"
             ? "Push service accepted the test. Waiting for browser confirmation."
             : old,
         );
       else if (r.status === 429)
-        setNote("Wait 15 seconds before testing again.");
+        report("Wait 15 seconds before testing again.");
       else if (r.status === 502) {
         const { status } = await r.json();
-        setNote(
+        report(
           status
             ? "Push provider returned " +
                 status +
@@ -158,13 +195,13 @@ export function Alerts({
             : "Push request failed. Check server connectivity and signing keys.",
         );
       } else
-        setNote(
+        report(
           "Subscription check failed (" +
             r.status +
             "). Switch alerts off and back on.",
         );
     } catch {
-      setNote("Could not reach the alert service.");
+      report("Could not reach the alert service.");
     } finally {
       setBusy(false);
     }
@@ -281,6 +318,12 @@ export function Alerts({
           Test push
         </button>
       )}
+      {on && (
+        <button disabled={busy} onClick={testBrowser}>
+          Test browser
+        </button>
+      )}
+      {diagnostic && <p role="status">{diagnostic}</p>}
       {offer && (
         <button
           onClick={async () => {

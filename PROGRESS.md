@@ -69,3 +69,6 @@ Added binary application server key handling and distinct browser, permission an
 
 ### Startup, dependency and alert checks
 Added npm run local with Compose health checks and Test push with provider status and browser receipt. Updated Vitest and overrode two Prisma config dependencies. Clean install, Prisma generate and migrations, online npm audit (zero reported), lint, typecheck, 30 tests, build, simulated Chromium acknowledgement and 50-client replay contract passed. Docker Compose and real Windows banners remain unverified.
+
+### Browser delivery and cross-instance replay
+Windows user confirmed npm run local and zero npm audit findings. Provider accepted test push but Windows display remains unconfirmed. Added direct browser test, live-tab fallback and bounded acknowledgement wait. Passed lint, typecheck, build, 30 unit tests, simulated alerts and 320/390/1440 browser checks. Two local server processes shared PostgreSQL and Redis. 25 clients per instance received 250 expected live events with 7 ms maximum and replay passed.
