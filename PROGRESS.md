@@ -72,3 +72,6 @@ Added npm run local with Compose health checks and Test push with provider statu
 
 ### Browser delivery and cross-instance replay
 Windows user confirmed npm run local and zero npm audit findings. Provider accepted test push but Windows display remains unconfirmed. Added direct browser test, live-tab fallback and bounded acknowledgement wait. Passed lint, typecheck, build, 30 unit tests, simulated alerts and 320/390/1440 browser checks. Two local server processes shared PostgreSQL and Redis. 25 clients per instance received 250 expected live events with 7 ms maximum and replay passed.
+
+### Alert setup timeout recovery
+Decoupled Test browser and tab notifications from push subscription lookup. Added bounded worker and subscription checks. Lint, typecheck, 30 tests, build and browser checks at 320/390/1440 passed. Simulated an unresolved subscription lookup and verified direct notification calls and tab mode recovery. Windows display remains unverified.

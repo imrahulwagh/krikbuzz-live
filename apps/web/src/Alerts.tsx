@@ -1,6 +1,32 @@
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 const url = "/api/matches/demo/alerts";
+async function bounded<T>(task: Promise<T>, ms = 6000): Promise<T> {
+  let timer: number | undefined;
+  try {
+    return await Promise.race([
+      task,
+      new Promise<never>((_, reject) => {
+        timer = window.setTimeout(
+          () => reject(new DOMException("Timed out", "TimeoutError")),
+          ms,
+        );
+      }),
+    ]);
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+async function localNotice(title: string, body: string, tag: string) {
+  const options = { body, tag, renotify: true };
+  try {
+    const worker = await bounded(navigator.serviceWorker.ready, 1800);
+    await bounded(worker.showNotification(title, options));
+  } catch {
+    // Desktop browsers can display a page notification without an active worker.
+    new Notification(title, options);
+  }
+}
 export function Alerts({
   signedIn,
   login,
@@ -33,18 +59,12 @@ export function Alerts({
       const { seq, body } = (e as CustomEvent).detail;
       setNote("Wicket · " + body);
 
-      navigator.serviceWorker.ready
-        .then((reg) =>
-          reg.showNotification("Wicket · Krikbuzz demo", {
-            body,
-            tag: "demo-wicket-" + seq,
-          }),
-        )
-        .catch(() =>
+      localNotice("Wicket · Krikbuzz demo", body, "demo-wicket-" + seq).catch(
+        () =>
           setNote(
             "Browser notification failed. Check notification permissions.",
           ),
-        );
+      );
     }
     window.addEventListener("demo-wicket", notify);
     return () => {
@@ -59,7 +79,7 @@ export function Alerts({
     "Content-Type": "application/json",
   };
   useEffect(() => {
-    if (!signedIn) return;
+    if (!signedIn || tabOnly) return;
     if (
       !window.isSecureContext ||
       !(
@@ -73,18 +93,19 @@ export function Alerts({
       return;
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => {
-      controller.abort();
-      setState("Retry");
-      setNote(
-        "Alert setup timed out. Refresh the page and check your connection.",
-      );
-    }, 10000);
+    let stage = "Alert server";
     async function load() {
+      setOffer(false);
       setState("Checking");
       setNote("");
       try {
-        const r = await fetch(url, { headers, signal: controller.signal });
+        const r = await fetch(url, {
+          headers,
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(10000),
+          ]),
+        });
         if (controller.signal.aborted) return;
         if (r.status === 401) {
           setState("Sign in");
@@ -101,8 +122,12 @@ export function Alerts({
           );
           return;
         }
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.getSubscription();
+        stage = "Service worker activation";
+        const reg = await bounded(navigator.serviceWorker.ready);
+        if (controller.signal.aborted) return;
+        stage = "Browser subscription lookup";
+        const sub = await bounded(reg.pushManager.getSubscription());
+
         if (controller.signal.aborted) return;
         setOn(!!sub && sub.endpoint === d.endpoint);
         setKey(d.publicKey);
@@ -111,28 +136,29 @@ export function Alerts({
           setNote(
             "Notifications are blocked. Allow them in site settings and refresh.",
           );
-      } catch {
+      } catch (err) {
         if (!controller.signal.aborted) {
           setState("Retry");
+          setOffer(true);
           setNote(
-            "Could not load alerts. Check the server, PostgreSQL and Redis.",
+            stage === "Alert server"
+              ? "Could not load alerts. Check the server, PostgreSQL and Redis."
+              : stage +
+                  (err instanceof DOMException && err.name === "TimeoutError"
+                    ? " timed out."
+                    : " failed.") +
+                  " Try Test browser or use tab alerts.",
           );
         }
-      } finally {
-        clearTimeout(timer);
       }
     }
     void load();
     return () => {
       controller.abort();
-      clearTimeout(timer);
     };
-  }, [attempt, signedIn]);
+  }, [attempt, signedIn, tabOnly]);
   useEffect(() => {
-    if (!on) {
-      report("");
-      return;
-    }
+    if (!on) return;
     if (!diagnostic.startsWith("Push service accepted")) return;
     const id = setTimeout(
       () =>
@@ -145,12 +171,18 @@ export function Alerts({
   }, [diagnostic, on]);
   async function testBrowser() {
     try {
-      const reg = await navigator.serviceWorker.ready;
-      await reg.showNotification("Krikbuzz browser test", {
-        body: "Direct notification from this tab.",
-        tag: "krik-direct",
-        renotify: true,
-      } as NotificationOptions);
+      if (
+        Notification.permission !== "granted" &&
+        (await Notification.requestPermission()) !== "granted"
+      ) {
+        report("Allow notifications in site settings first.");
+        return;
+      }
+      await localNotice(
+        "Krikbuzz browser test",
+        "Direct notification from this tab.",
+        "krik-direct",
+      );
       report(
         "Browser accepted the local notification. If no banner appeared, press Win + N and check Chrome notifications and Do not disturb.",
       );
@@ -163,8 +195,8 @@ export function Alerts({
   async function testAlert() {
     setBusy(true);
     try {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
+      const reg = await bounded(navigator.serviceWorker.ready);
+      const sub = await bounded(reg.pushManager.getSubscription());
       if (!sub) {
         setOn(false);
         report("Subscription missing. Turn alerts on again.");
@@ -207,6 +239,7 @@ export function Alerts({
     }
   }
   async function toggle() {
+    report("");
     if (tabOnly) {
       setTabOnly(false);
       setNote("");
@@ -228,8 +261,9 @@ export function Alerts({
         return;
       }
       stage = "Browser subscription";
-      const manager = (await navigator.serviceWorker.ready).pushManager;
-      let sub = await manager.getSubscription();
+      const manager = (await bounded(navigator.serviceWorker.ready))
+        .pushManager;
+      let sub = await bounded(manager.getSubscription());
       if (!on) {
         const bytes = Uint8Array.from(
           atob(key.replaceAll("-", "+").replaceAll("_", "/")),
@@ -302,11 +336,13 @@ export function Alerts({
         disabled={busy || state === "Checking" || state === "Unavailable"}
         aria-pressed={key ? on || tabOnly : undefined}
         onClick={
-          state === "Sign in"
-            ? login
-            : state === "Retry"
-              ? () => retry((n) => n + 1)
-              : toggle
+          tabOnly
+            ? toggle
+            : state === "Sign in"
+              ? login
+              : state === "Retry"
+                ? () => retry((n) => n + 1)
+                : toggle
         }
       >
         <Bell size={16} />
@@ -318,7 +354,7 @@ export function Alerts({
           Test push
         </button>
       )}
-      {on && (
+      {signedIn && "Notification" in window && (
         <button disabled={busy} onClick={testBrowser}>
           Test browser
         </button>
@@ -328,11 +364,18 @@ export function Alerts({
         <button
           onClick={async () => {
             try {
-              const reg = await navigator.serviceWorker.ready;
-              await reg.showNotification("Krikbuzz demo", {
-                body: "Wicket alerts enabled while this demo tab stays open.",
-                tag: "krik-test",
-              });
+              if (
+                Notification.permission !== "granted" &&
+                (await Notification.requestPermission()) !== "granted"
+              ) {
+                setNote("Allow notifications in site settings first.");
+                return;
+              }
+              await localNotice(
+                "Krikbuzz demo",
+                "Wicket alerts enabled while this demo tab stays open.",
+                "krik-test",
+              );
               setOffer(false);
               setTabOnly(true);
               setNote(

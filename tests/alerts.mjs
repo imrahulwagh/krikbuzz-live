@@ -20,7 +20,7 @@ try {
       value: async () => "granted",
     });
     Object.defineProperty(PushManager.prototype, "getSubscription", {
-      value: async () => sub,
+      value: async () => (window.stalled ? new Promise(() => {}) : sub),
     });
     Object.defineProperty(PushManager.prototype, "subscribe", {
       value: async (options) => {
@@ -116,6 +116,18 @@ try {
     assert.equal((await pending).status(), 204);
     await page.getByText("Wicket alerts · " + to).waitFor();
   }
+  await page.addInitScript(() => {
+    window.stalled = true;
+  });
+  await page.reload();
+  await page
+    .getByText(/Browser subscription lookup timed out/)
+    .waitFor({ timeout: 12000 });
+  await page.getByText("Test browser", { exact: true }).click();
+  await page.getByText(/Browser accepted the local/).waitFor();
+  await page.getByRole("button", { name: "Use tab alerts" }).click();
+  await page.getByText("Wicket alerts · Tab only").click();
+  console.log("Stalled subscription recovery passed");
   console.log("Simulated browser push opt-in and removal passed");
 } finally {
   await browser.close();
