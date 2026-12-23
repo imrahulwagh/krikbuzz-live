@@ -66,3 +66,6 @@ Moved the alerts control above the demo scoreboard, independent of delivery load
 
 ### Alert registration recovery
 Added binary application server key handling and distinct browser, permission and HTTP errors. Added explicit tab-only notifications for new streamed wickets when registration fails. Passed lint, typecheck, build, 30 unit tests, mocked Chromium registration failure, tab fallback, 400 recovery and subscription removal, plus 50-client contract and replay. Original Windows failure stage and OS delivery remain unverified.
+
+### Startup, dependency and alert checks
+Added npm run local with Compose health checks and Test push with provider status and browser receipt. Updated Vitest and overrode two Prisma config dependencies. Clean install, Prisma generate and migrations, online npm audit (zero reported), lint, typecheck, 30 tests, build, simulated Chromium acknowledgement and 50-client replay contract passed. Docker Compose and real Windows banners remain unverified.

@@ -36,11 +36,23 @@ self.addEventListener("push", (event) => {
   const data = event.data?.json();
   if (!Number.isSafeInteger(data?.seq) || typeof data.body !== "string") return;
   event.waitUntil(
-    self.registration.showNotification("Wicket · Krikbuzz demo", {
-      body: data.body,
-      tag: "demo-wicket-" + data.seq,
-      icon: "/icon.svg",
-    }),
+    self.registration
+      .showNotification(
+        data.test ? "Krikbuzz test" : "Wicket · Krikbuzz demo",
+        {
+          body: data.body,
+          tag: "demo-wicket-" + data.seq,
+          icon: "/icon.svg",
+        },
+      )
+      .then(async () => {
+        if (data.test)
+          for (const client of await self.clients.matchAll({
+            type: "window",
+            includeUncontrolled: true,
+          }))
+            client.postMessage({ type: "wicket-test-received" });
+      }),
   );
 });
 self.addEventListener("notificationclick", (event) => {

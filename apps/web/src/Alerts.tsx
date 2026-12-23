@@ -16,9 +16,18 @@ export function Alerts({
   const [tabOnly, setTabOnly] = useState(false);
   const [offer, setOffer] = useState(false);
   useEffect(() => {
-    if (!tabOnly) return;
+    if (!on && !tabOnly) return;
+    function ack(e: MessageEvent) {
+      if (e.data?.type === "wicket-test-received")
+        setNote(
+          "Browser received the test. If no banner appeared, check Windows notification settings and Do not disturb.",
+        );
+    }
+    navigator.serviceWorker.addEventListener("message", ack);
     function notify(e: Event) {
       const { seq, body } = (e as CustomEvent).detail;
+      setNote("Wicket · " + body);
+      if (!tabOnly) return;
       navigator.serviceWorker.ready
         .then((reg) =>
           reg.showNotification("Wicket · Krikbuzz demo", {
@@ -33,8 +42,11 @@ export function Alerts({
         );
     }
     window.addEventListener("demo-wicket", notify);
-    return () => window.removeEventListener("demo-wicket", notify);
-  }, [tabOnly]);
+    return () => {
+      window.removeEventListener("demo-wicket", notify);
+      navigator.serviceWorker.removeEventListener("message", ack);
+    };
+  }, [on, tabOnly]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const headers = {
@@ -111,6 +123,52 @@ export function Alerts({
       clearTimeout(timer);
     };
   }, [attempt, signedIn]);
+  async function testAlert() {
+    setBusy(true);
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        setOn(false);
+        setNote("Subscription missing. Turn alerts on again.");
+        return;
+      }
+      setNote("Sending test…");
+      const r = await fetch(url + "/test", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ endpoint: sub.endpoint }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (r.ok)
+        setNote((old) =>
+          old === "Sending test…"
+            ? "Push service accepted the test. Waiting for browser confirmation."
+            : old,
+        );
+      else if (r.status === 429)
+        setNote("Wait 15 seconds before testing again.");
+      else if (r.status === 502) {
+        const { status } = await r.json();
+        setNote(
+          status
+            ? "Push provider returned " +
+                status +
+                ". Switch alerts off and back on."
+            : "Push request failed. Check server connectivity and signing keys.",
+        );
+      } else
+        setNote(
+          "Subscription check failed (" +
+            r.status +
+            "). Switch alerts off and back on.",
+        );
+    } catch {
+      setNote("Could not reach the alert service.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function toggle() {
     if (tabOnly) {
       setTabOnly(false);
@@ -218,6 +276,11 @@ export function Alerts({
         Wicket alerts ·{" "}
         {tabOnly ? "Tab only" : key ? (on ? "On" : "Off") : state}
       </button>
+      {on && (
+        <button disabled={busy} onClick={testAlert}>
+          Test push
+        </button>
+      )}
       {offer && (
         <button
           onClick={async () => {

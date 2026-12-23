@@ -79,6 +79,21 @@ try {
     ["POST", "Off", "On"],
     ["DELETE", "On", "Off"],
   ]) {
+    if (action === "DELETE") {
+      await page.route("**/alerts/test", (route) =>
+        route.fulfill({ status: 202 }),
+      );
+      await page.getByText("Test push").click();
+      await page.getByText(/Push service accepted/).waitFor();
+      await page.evaluate(() =>
+        navigator.serviceWorker.dispatchEvent(
+          new MessageEvent("message", {
+            data: { type: "wicket-test-received" },
+          }),
+        ),
+      );
+      await page.getByText(/Browser received the test/).waitFor();
+    }
     const pending = page.waitForResponse(
       (r) => r.url().endsWith("/alerts") && r.request().method() === action,
     );

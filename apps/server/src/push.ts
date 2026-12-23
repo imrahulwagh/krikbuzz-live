@@ -66,17 +66,7 @@ export async function notifyWicket(seq: number, b: Delivery) {
         if (sent.has(sub.endpoint)) return;
         sent.add(sub.endpoint);
         try {
-          await push.sendNotification(sub, payload, {
-            TTL: 30,
-            timeout: 5000,
-            vapidDetails: {
-              publicKey,
-              privateKey,
-              subject:
-                process.env.VAPID_SUBJECT ||
-                "https://github.com/imrahulwagh/krikbuzz-live",
-            },
-          });
+          await sendAlert(sub, payload);
         } catch (e) {
           if (
             e instanceof push.WebPushError &&
@@ -92,3 +82,41 @@ export async function notifyWicket(seq: number, b: Delivery) {
     );
   }
 }
+
+async function sendAlert(sub: push.PushSubscription, payload: string) {
+  await push.sendNotification(sub, payload, {
+    TTL: 30,
+    timeout: 5000,
+    vapidDetails: {
+      publicKey: publicKey!,
+      privateKey: privateKey!,
+      subject:
+        process.env.VAPID_SUBJECT ||
+        "https://github.com/imrahulwagh/krikbuzz-live",
+    },
+  });
+}
+alerts.post("/test", async (req, res) => {
+  if (!publicKey || !privateKey) return res.sendStatus(503);
+  const id = res.locals.user.id;
+  const saved = await cache.get(prefix + id);
+  if (!saved) return res.sendStatus(404);
+  const sub = subscription.parse(JSON.parse(saved));
+  if (sub.endpoint !== req.body?.endpoint) return res.sendStatus(409);
+  if (!(await cache.set("test-wicket:" + id, "1", { NX: true, EX: 15 })))
+    return res.sendStatus(429);
+  try {
+    await sendAlert(
+      sub,
+      JSON.stringify({
+        seq: 0,
+        test: true,
+        body: "Test alert · Your browser received this message.",
+      }),
+    );
+    res.sendStatus(202);
+  } catch (e) {
+    const status = e instanceof push.WebPushError ? e.statusCode : 0;
+    res.status(502).json({ status });
+  }
+});

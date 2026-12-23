@@ -97,3 +97,9 @@ After npm ci, run `npm run push:setup` once in the repository with an existing i
 Tap the same control to unsubscribe. Alerts can continue after sign-out. One subscription per account is stored in Redis for 30 days and can expire earlier if Redis loses its data. Confirm browser and OS notification settings if alerts are silent.
 
 If browser push registration fails, the alert control shows the failing stage. After granting notification permission, select **Use tab alerts** if offered. A confirmation notification tests local delivery. Keep the Live demo open and connected. Reloading, switching to real matches or signing out ends this mode. Only newly streamed wickets trigger it. Tab alerts do not provide closed-tab Web Push.
+
+### Daily startup and checking a missing banner
+
+After installing dependencies and completing initial model setup, open Docker Desktop and run `npm run local`. Compose starts PostgreSQL, Redis and Ollama and waits for their health checks. Then the script generates Prisma Client, applies pending migrations, builds and starts AI mode. The first run after a Compose change may recreate containers. If a Redis subscription is lost, enable alerts again.
+
+Close older Krikbuzz tabs before opening the updated demo. With Wicket alerts on, press **Test push**. A test is limited to once per 15 seconds per account and targets the current saved device. Provider acceptance only confirms handoff. The browser confirmation means the service worker finished its notification request. OS notification settings may still silence banners. During a live demo wicket the page also shows the score in the alert status.
