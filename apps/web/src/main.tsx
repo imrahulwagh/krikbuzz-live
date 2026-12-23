@@ -1,3 +1,4 @@
+import { Alerts } from "./Alerts";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { Crest, Dock, Trend } from "./Dashboard";
@@ -384,7 +385,7 @@ function App() {
                 </section>
               </div>
               <aside>
-                {" "}
+                {name && <Alerts />}{" "}
                 <FanZone
                   ball={b}
                   name={name}

@@ -1,3 +1,4 @@
+import { alerts, notifyWicket } from "./push";
 import { fixtures, scorecard } from "./fixtures";
 import { assistant, schedule } from "./assistant";
 import { fallback, type Delivery } from "./insights";
@@ -35,6 +36,7 @@ app.get("/api/fixtures/:id/scorecard", async (req, res) => {
 });
 const matchId = "demo";
 const base = "/api/matches/demo";
+app.use(base + "/alerts", alerts);
 app.use(base, predictions, assistant);
 app.use(base + "/chat", chat);
 app.get(base + "/scorecard", async (_, res) => {
@@ -105,6 +107,9 @@ async function writeDelivery() {
   if (row) {
     await cache.publish("demo:balls", JSON.stringify(message(row)));
     schedule(row.seq, row.data as Delivery);
+    void notifyWicket(row.seq, row.data as Delivery).catch(() =>
+      log.warn("Wicket alerts unavailable"),
+    );
   }
 }
 app.post(base + "/simulate", requireUser, async (_, res) => {

@@ -61,3 +61,7 @@ The demo scheduler shares one pending tick per process across admin and timer re
 
 ### Local inference
 The optional ai Compose profile exposes Ollama only on the host loopback interface. The host Node process uses JSON mode and separate deadlines for insights (9 seconds) and moderation (10 seconds). The model selects a pattern by index, classifies questions against supported intents and ranks supplied highlights. The server owns the score arithmetic. Chat text is classified as untrusted input. A configured moderator must return a valid boolean decision. No browser receives model credentials. A hosted deployment would need its own reachable inference service.
+
+### Wicket delivery
+
+Only the simulator instance that committed a wicket starts the asynchronous Web Push job after score publication. WebSocket replay never calls this job. The server scans Redis in batches, deduplicates endpoints per delivery and removes expired subscriptions on 404/410. The push TTL is 30 seconds. This is best effort. A production audience would need a dedicated queue and bounded worker pool to prevent overlapping scans.

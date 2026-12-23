@@ -89,3 +89,9 @@ With `npm run start:ai` running, open another terminal in the repository and run
 The script looks for a new AI-labelled delivery and verifies its persisted source. It checks the top scorer and number of sixes against recorded balls up to each answer's sequence, tests refusal of a future prediction, then checks visible and stored chat. A correct answer marked rules means the fallback answered. The command returns a nonzero exit code on failure.
 
 The live AI test separately requires 2/2 model classifications. Even with five functional passes it exits nonzero if either statistical question used rules. A timeout indicates the model deadline elapsed. An intent mismatch means the model disagreed with the validated question category. Neither changes the stored figures. Local commentary uses the factual fallback when an earlier insight request is still running so background work cannot queue indefinitely.
+
+### Optional wicket alerts
+
+After npm ci, run `npm run push:setup` once in the repository with an existing ignored .env. It generates a VAPID key pair locally. Keep the private key secret and use the same keys across instances. Rebuild and restart, sign in under Live demo, then press Wicket alerts and allow notifications. This requires a browser supporting Web Push on localhost or HTTPS. The browser push service receives an encrypted notification for new demo wickets. Test with the tab closed while the server and browser are running. Select the alert to reopen the demo.
+
+Tap the same control to unsubscribe. Alerts can continue after sign-out. One subscription per account is stored in Redis for 30 days and can expire earlier if Redis loses its data. Confirm browser and OS notification settings if alerts are silent.

@@ -31,3 +31,19 @@ self.addEventListener("fetch", (e) => {
       caches.match(r, { cacheName: shell }).then((hit) => hit || fetch(r)),
     );
 });
+
+self.addEventListener("push", (event) => {
+  const data = event.data?.json();
+  if (!Number.isSafeInteger(data?.seq) || typeof data.body !== "string") return;
+  event.waitUntil(
+    self.registration.showNotification("Wicket · Krikbuzz demo", {
+      body: data.body,
+      tag: "demo-wicket-" + data.seq,
+      icon: "/icon.svg",
+    }),
+  );
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow("/#demo"));
+});

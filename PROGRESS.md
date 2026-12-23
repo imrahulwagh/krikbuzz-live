@@ -57,3 +57,6 @@ Added npm run test:live-ai. Passed 5/5 in Chromium on an isolated server using r
 
 ### Ask under local inference load
 Windows run passed all five functional checks but both statistical answers used rules. Original cause unknown. Added fallback diagnostics and separate classification requirement. Limited concurrent background commentary on local inference. Lint, typecheck, 29 tests, build and browser run with simulated provider passed (5/5 functional, 2/2 classifications). Real model retest pending.
+
+### Wicket Web Push and Windows AI result
+Windows live AI test passed 5/5 and both model classifications. Added authenticated demo alerts, signing key setup and service worker handling. Passed lint, typecheck, build, 30 tests and mock AI browser checks. Chromium opt-in and opt-out passed with simulated permission and push subscription on isolated Postgres and Redis. Actual OS notification delivery is unverified.
