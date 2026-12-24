@@ -64,25 +64,35 @@ assistant.get("/summary", async (_, res) => {
   });
   res.json({ summary: latest?.summary ?? null });
 });
-async function update(seq: number, b: Delivery) {
+async function update(
+  seq: number,
+  b: Delivery,
+  kind: "commentary" | "summary",
+) {
   const where = { matchId_seq: { matchId, seq } };
-  const line = await commentary(b);
-  await db.ball.update({ where, data: line });
-  await cache.publish(
-    "demo:insights",
-    JSON.stringify({ type: "commentary", seq, ...line }),
-  );
-  if (b.ended) {
-    const report = await summary(await innings(seq));
-    await db.ball.update({ where, data: { summary: report } });
+  let stage = "generate";
+  try {
+    const data =
+      kind === "commentary"
+        ? await commentary(b)
+        : { summary: await summary(await innings(seq)) };
+    stage = "persist";
+    await db.ball.update({ where, data });
+    stage = "publish";
     await cache.publish(
       "demo:insights",
-      JSON.stringify({ type: "summary", seq, summary: report }),
+      JSON.stringify({ type: kind, seq, ...data }),
     );
+  } catch (error) {
+    const code =
+      error instanceof Prisma.PrismaClientKnownRequestError
+        ? error.code
+        : undefined;
+    log.warn({ seq, kind, stage, code }, "Insight update unavailable");
   }
 }
 export function schedule(seq: number, b: Delivery) {
-  void update(seq, b).catch(() =>
-    log.warn({ seq }, "Insight update unavailable"),
-  );
+  void update(seq, b, "commentary").then(() => {
+    if (b.ended) return update(seq, b, "summary");
+  });
 }

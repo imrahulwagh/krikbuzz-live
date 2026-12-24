@@ -1,13 +1,24 @@
 # Krikbuzz Live
-A mobile-first T20 simulator and match centre. This is a development checkpoint. See PROGRESS.md for coverage.
+Follow a looping T20 between Mumbai Waves and Pune Falcons. Watch each delivery, predict the next over, chat, and ask questions grounded in the current innings. The optional real-match feed has separate coverage.
+
+[Architecture](ARCHITECTURE.md) · [20-minute walkthrough](docs/WALKTHROUGH.md) · [Release checklist and API](docs/RELEASE.md) · [Test history](PROGRESS.md)
+
+**Already set up on Windows?** Start Docker Desktop, wait for the engine, then run `npm run local` from the project root. Open [Live demo](http://localhost:3000/#demo). Leave the terminal open. First-time setup follows.
+
+| Area | Evidence and limits |
+| --- | --- |
+| Auth, scoring, replay, predictions and chat | Tested locally. The demo emits approximately every two seconds. |
+| AI | Local Ollama smoke tests passed. Overloaded or unavailable inference can produce rules commentary. |
+| Redis fan-out | Two local processes, 50 clients, 250 live messages plus replay. Public latency pending. |
+| Bonuses | Offline reload and Windows wicket notifications observed. Voice tested with simulated input. Closed-tab delivery pending. |
+| Hosting | Local only. No public URL verified. |
 
 ## Local setup on Windows
-Use Node 24, npm and Docker Desktop with Linux containers. Run these PowerShell commands from the project root.
+Use Node 24, npm and Docker Desktop with Linux containers. For a fresh clone with no .env, run these PowerShell commands from the project root. The following starts rules mode. For local AI, stop the server, run `npm run ai:setup` once, then `npm run local`.
 
 ```powershell
-Copy-Item .env.example .env
-node -e "const fs=require('node:fs'),s=fs.readFileSync('.env','utf8');fs.writeFileSync('.env',s.replace('JWT_SECRET=', 'JWT_SECRET='+require('node:crypto').randomBytes(32).toString('hex')))"
-docker compose up -d
+node -e "const fs=require('node:fs'),s=fs.readFileSync('.env.example','utf8');fs.writeFileSync('.env',s.replace('JWT_SECRET=', 'JWT_SECRET='+require('node:crypto').randomBytes(32).toString('hex')),{flag:'wx'})"
+docker compose up -d --wait postgres redis
 npm ci
 npm run db
 npm run build
@@ -20,7 +31,7 @@ Open http://localhost:3000 and choose Sign in then Create account. Use a fresh t
 Run npm run lint, npm run typecheck and npm test. With a disposable running instance, wait eight seconds then run npm run test:contract. Run npx playwright install chromium and node tests/browser.mjs. These scripts create test users. BASE_URL selects the target. For remote latency measurements synchronize both clocks. Do not load test third-party systems without authorization.
 
 ## AI usage
-Codex generated this development checkpoint including source, tests and documentation. Runtime LLM integration remains pending. Review each module before submission.
+Codex assisted with implementation, tests, debugging and documentation. See the [AI usage log](docs/RELEASE.md#ai-usage-log) for the division between development assistance and runtime inference.
 
 ## Play a prediction
 Sign in, read the innings and over on the prediction card, then choose a bucket. Check your saved choice before the over starts. The leaderboard refreshes after scoring. Use GET /api/matches/demo/scorecard for the current state and nextOver. Submit that target with bucket via POST /api/matches/demo/predictions and a Bearer token. An example body is `{"innings":1,"over":3,"bucket":"6-10"}`.
@@ -30,14 +41,14 @@ On a fresh disposable instance run `node tests/predictions.mjs` to race eight su
 ## Fan chat
 GET /api/matches/demo/chat returns the latest 50 messages oldest first. POST the JSON body `{"text":"Great over!"}` with a fan Bearer token. Messages are limited to 300 characters. Five valid submission attempts per rolling ten seconds are allowed per account, including rejected content. The sixth returns 429. A rejected message returns 422. Run `node tests/chat.mjs` against a local test instance.
 
-Local development without MODERATION_URL uses a limited English and Hinglish rules filter. To enable model classification set MODERATION_URL to a trusted OpenAI-compatible chat completions endpoint, MODERATION_MODEL to its model ID and MODERATION_KEY to its server-only key when required. Only message text goes to the classifier. Use NODE_ENV=production for hosting. Production rejects messages with 503 if moderation is unavailable. Provider errors and malformed model output also prevent publication. No live provider has been validated.
+Local development without MODERATION_URL uses a limited English and Hinglish rules filter. To enable model classification set MODERATION_URL to a trusted OpenAI-compatible chat completions endpoint, MODERATION_MODEL to its model ID and MODERATION_KEY to its server-only key when required. Only message text goes to the classifier. Use NODE_ENV=production for hosting. Production rejects messages with 503 if moderation is unavailable. Provider errors and malformed model output also prevent publication. Local Ollama has been tested. Hosted inference remains unverified.
 
 ## Ask the match and commentary
 After pulling this update, apply both migrations with `npm run db`, rebuild with `npm run build` and restart with `npm start`. A local PostgreSQL database and Redis must be running. Existing .env files do not need AI credentials for local rules mode.
 
 Sign in and type "Who is the top scorer?", "Who took the most wickets?", "How many sixes?" or "Last over runs?". The assistant answers supported English questions for the current innings only. POST /api/matches/demo/ask accepts a Bearer token and `{"question":"What is the current score?"}`. The reply includes answer, source and the snapshot sequence. A fan can ask 20 questions per minute. GET /api/matches/demo/summary returns the latest completed innings or null before the first finish.
 
-Optional model mode uses AI_URL (full OpenAI-compatible chat completions URL), AI_MODEL and AI_KEY in the server environment. Configure moderation separately. With a provider, each ball sends one compact facts request, each supported question sends its text for classification and each completed innings sends candidate highlights. At two-second intervals that is about 43,200 commentary requests daily. Check quotas and set a hard spending limit before enabling any metered endpoint. No service is enabled by default.
+Optional model mode uses AI_URL (full OpenAI-compatible chat completions URL), AI_MODEL and AI_KEY in the server environment. Configure moderation separately. With a provider, each ball is eligible for one compact facts request, each supported question sends its text for classification and each completed innings sends candidate highlights. At two-second intervals that is about 43,200 commentary requests daily. Check quotas and set a hard spending limit before enabling any metered endpoint. No service is enabled by default.
 
 Run `node tests/ask.mjs` on a running disposable instance. For the delayed model test, use a separate EMPTY migrated database, running Redis and a stopped app. Run `node --env-file=.env --import tsx tests/slow-provider.mjs`. This seeds 119 deliveries and launches a temporary app with a loopback mock endpoint. The mock does not validate a real model.
 

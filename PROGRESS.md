@@ -75,3 +75,8 @@ Windows user confirmed npm run local and zero npm audit findings. Provider accep
 
 ### Alert setup timeout recovery
 Decoupled Test browser and tab notifications from push subscription lookup. Added bounded worker and subscription checks. Lint, typecheck, 30 tests, build and browser checks at 320/390/1440 passed. Simulated an unresolved subscription lookup and verified direct notification calls and tab mode recovery. Windows display remains unverified.
+
+### Insight recovery and walkthrough
+- Windows screenshots show Chrome delivered demo wicket notifications. Subscription lookup also timed out. Closed-tab delivery remains unverified.
+- Isolated commentary and summary errors and added stage logging without raw exception text. The old warning for sequence 5737 lacks enough detail to determine the cause.
+- Local lint, typecheck, 31 tests, build, slow provider, Q&A, auth, replay, concurrent predictions and leaderboard passed. All 50 local clients received five live balls each (250 deliveries, maximum 8 ms). Public deployment and external latency checks remain pending.

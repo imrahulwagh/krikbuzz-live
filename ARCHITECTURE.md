@@ -12,7 +12,7 @@ flowchart TD
 
 A user has an Argon2id password hash and a server-assigned role. A JWT identifies the user. Protected handlers look up the current role in PostgreSQL. Redis counts authentication attempts. The role supplied by a signup client is ignored.
 
-The simulator locks the demo match row and writes the updated snapshot and delivery together. Ball has a composite matchId and seq primary key. The score resets between innings, while the sequence survives match loops. The state JSON includes the current batting order. Prediction and ChatMessage tables are reserved for the upcoming features.
+The simulator locks the demo match row and writes the updated snapshot and delivery together. Ball has a composite matchId and seq primary key. The score resets between innings, while the sequence survives match loops. The state JSON includes the current batting order. Prediction stores the unique choice and nullable points. ChatMessage stores accepted messages indexed by match and message ID.
 
 A socket joins the live buffer before the replay query starts. PostgreSQL supplies rows above since in ascending order. The server drains the buffer and discards overlap using the last sent sequence. A gap triggers reconnection. Redis Pub/Sub is transient. A failed publish after commit can delay recovery until the next event. Add an outbox, bounded replay pages and heartbeat checks before scaling. At large fan counts, per-socket memory, repeated serialization, egress and reconnect bursts need measurement.
 
@@ -65,3 +65,37 @@ The optional ai Compose profile exposes Ollama only on the host loopback interfa
 ### Wicket delivery
 
 Only the simulator instance that committed a wicket starts the asynchronous Web Push job after score publication. WebSocket replay never calls this job. The server scans Redis in batches, deduplicates endpoints per delivery and removes expired subscriptions on 404/410. The push TTL is 30 seconds. This is best effort. A production audience would need a dedicated queue and bounded worker pool to prevent overlapping scans.
+
+## Reconnect example
+
+```mermaid
+sequenceDiagram
+    participant F as Fan
+    participant H as WebSocket hub
+    participant D as PostgreSQL
+    participant R as Redis
+    F->>H: Reconnect with since=104
+    H->>H: Register socket and start buffering
+    H->>D: Read ordered deliveries after 104
+    R-->>H: Live 107 arrives during query
+    D-->>H: Rows 105, 106, 107
+    H-->>F: Deliver 105, 106, 107
+    H->>H: Drop buffered duplicate 107
+    R-->>H: Live 108
+    H-->>F: Deliver 108
+```
+
+A fresh page requests a recent window of 36 deliveries. The full replay guarantee applies to a reconnect with a supplied sequence. Reloading offline restores the saved window. Chat uses its own recent history and has no delivery sequence guarantee.
+
+## Stored relationships
+
+```mermaid
+erDiagram
+    Match ||--o{ Ball : records
+    Match ||--o{ Prediction : receives
+    User ||--o{ Prediction : submits
+    Match ||--o{ ChatMessage : contains
+    User ||--o{ ChatMessage : writes
+```
+
+Match holds the latest state and sequence. Ball stores the complete state after a delivery plus its facts, commentary source, timestamp and optional summary. These snapshots simplify replay but consume storage. The prediction identity combines match, cycle, innings, over and user. A leaderboard is a grouped sum of settled points. No separate ranking row can drift from predictions.
