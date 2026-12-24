@@ -55,3 +55,11 @@ For test access use Create account with a new address and unique password. No sh
 Krikbuzz Live lets fans follow a simulated T20, recover missed balls, predict overs, chat and ask about the current innings.
 React and Node use PostgreSQL for ordered deliveries, Redis for fan-out and an LLM for constrained commentary, classification and moderation.
 Next I would add durable publication retries, bounded replay and larger reconnect tests.
+
+## Free staging deployment
+
+[Open the Render Blueprint](https://dashboard.render.com/blueprint/new?repo=https://github.com/imrahulwagh/krikbuzz-live). Check both plans say Free and stop if billing is requested. The Docker image runs migrations at startup. Supply a dedicated empty PostgreSQL database via DATABASE_URL (direct TLS connection, e.g. Neon Singapore). Never reuse local credentials. The Blueprint generates JWT_SECRET and links internal Key Value. Deploy new versions manually.
+
+Set AI_URL and MODERATION_URL to full OpenAI-compatible chat completions endpoints, AI_MODEL and MODERATION_MODEL to available model IDs and AI_KEY and MODERATION_KEY to provider secrets. Verify free quotas before use. A ball every three seconds alone can require 28,800 calls a day. Chat text and questions can reach these providers. Add a fresh VAPID key pair and subject in service settings for push. Keep CricketData disabled until the exposed credential is replaced.
+
+Test cold startup, model classification, chat and replay on the public URL. Idle sleep pauses simulation. Free cache restarts can clear subscriptions and throttles. Monitor database size and compute usage. This staging configuration cannot guarantee continuous play through January 31.

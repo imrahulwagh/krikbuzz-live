@@ -80,3 +80,6 @@ Decoupled Test browser and tab notifications from push subscription lookup. Adde
 - Windows screenshots show Chrome delivered demo wicket notifications. Subscription lookup also timed out. Closed-tab delivery remains unverified.
 - Isolated commentary and summary errors and added stage logging without raw exception text. The old warning for sequence 5737 lacks enough detail to determine the cause.
 - Local lint, typecheck, 31 tests, build, slow provider, Q&A, auth, replay, concurrent predictions and leaderboard passed. All 50 local clients received five live balls each (250 deliveries, maximum 8 ms). Public deployment and external latency checks remain pending.
+
+### Free staging configuration
+- Added Render Blueprint with free plans and external PostgreSQL and AI settings. Local lint, typecheck, 31 tests and build passed. Cloud provisioning and public tests pending.
