@@ -83,3 +83,8 @@ Decoupled Test browser and tab notifications from push subscription lookup. Adde
 
 ### Free staging configuration
 - Added Render Blueprint with free plans and external PostgreSQL and AI settings. Local lint, typecheck, 31 tests and build passed. Cloud provisioning and public tests pending.
+
+### Render follow-up
+- On 1c81b63 the public feed returned 25 rules deliveries, both stats queries reported invalid-json, unsupported questions were refused, abuse returned 422 and normal chat returned 503.
+- Requested structured Cloudflare responses and handled single fenced JSON replies. Malformed moderation still fails closed. Replaced public configuration instructions with a demo link.
+- Lint, typecheck, 32 tests including mocked Cloudflare replies, and build passed. Redeploy and live verification pending.

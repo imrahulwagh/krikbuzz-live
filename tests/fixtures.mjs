@@ -11,7 +11,7 @@ try {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e));
     await page.goto(root + "/#matches");
-    await page.getByText(/Scores are off/).waitFor();
+    await page.getByText(/Real match scores are unavailable/).waitFor();
     assert.equal(
       await page.getByRole("link", { name: /Open BCCI/ }).count(),
       3,

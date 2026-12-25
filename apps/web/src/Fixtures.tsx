@@ -97,7 +97,9 @@ export function Fixtures() {
                       "h " +
                       (minutes % 60) +
                       "m"
-                    : "Scheduled start"}
+                    : minutes <= 0
+                      ? "View match on BCCI"
+                      : "Scheduled start"}
                 </p>
                 <div>
                   Open BCCI <ArrowUpRight size={16} />
@@ -110,19 +112,24 @@ export function Fixtures() {
       <section>
         <h3>Match scores</h3>
         <p role="status">
-          {failed
-            ? "Connection lost. Retrying…"
-            : !feed
-              ? "Loading scores…"
-              : feed.state === "disabled"
-                ? "Scores are off. Add CRICKETDATA_KEY to the server .env and restart to enable them."
-                : feed.state === "limit"
-                  ? "Daily request limit reached."
-                  : feed.state === "waiting"
-                    ? "Waiting for the next refresh…"
-                    : feed.state === "unavailable"
-                      ? "Score feed unavailable. Check provider access."
-                      : "CricketData · Scores may be delayed."}
+          {failed ? (
+            "Connection lost. Retrying…"
+          ) : !feed ? (
+            "Loading scores…"
+          ) : feed.state === "disabled" ? (
+            <>
+              Real match scores are unavailable. Follow the official links above
+              or <a href="#demo">watch the live demo</a>.
+            </>
+          ) : feed.state === "limit" ? (
+            "Daily request limit reached."
+          ) : feed.state === "waiting" ? (
+            "Waiting for the next refresh…"
+          ) : feed.state === "unavailable" ? (
+            "Scores are temporarily unavailable."
+          ) : (
+            "CricketData · Scores may be delayed."
+          )}
         </p>
         {feed?.fetchedAt && (
           <p>
@@ -199,15 +206,16 @@ export function Fixtures() {
             }
           />
         )}
-        <footer>
-          Source ·{" "}
-          <a href="https://cricketdata.org/" target="_blank" rel="noreferrer">
-            CricketData
-          </a>{" "}
-          · Detailed cards may use 10 free credits per uncached request.
-          Read-only scores. Predictions, chat and questions are available in the
-          demo.
-        </footer>
+        {feed && feed.state !== "disabled" && (
+          <footer>
+            Source ·{" "}
+            <a href="https://cricketdata.org/" target="_blank" rel="noreferrer">
+              CricketData
+            </a>{" "}
+            Read-only scores. Predictions, chat and questions are available in
+            the demo.
+          </footer>
+        )}
       </section>
     </div>
   );

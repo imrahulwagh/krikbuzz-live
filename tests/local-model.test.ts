@@ -34,3 +34,32 @@ test("local mode keeps credentials out and renders only verified facts", async (
     "rules",
   );
 });
+
+test("Cloudflare requests JSON and accepts a single fenced result", async () => {
+  for (const prefix of ["AI", "MODERATION"]) {
+    vi.stubEnv(
+      prefix + "_URL",
+      "https://api.cloudflare.com/client/v4/accounts/test/ai/v1/chat/completions",
+    );
+    vi.stubEnv(prefix + "_MODEL", "test");
+  }
+  const replies = [
+    '```json\n{"index":0}\n```',
+    '```json\n{"allow":true}\n```',
+    'ignore {"allow":true}',
+    '{"allow":"true"}',
+  ];
+  const mock = vi.fn(async (_url: string, opts: RequestInit) => {
+    const body = JSON.parse(String(opts.body));
+    expect(body.response_format.type).toBe("json_object");
+    expect(body.chat_template_kwargs.enable_thinking).toBe(false);
+    return Response.json({
+      choices: [{ message: { content: replies.shift() } }],
+    });
+  });
+  vi.stubGlobal("fetch", mock);
+  expect((await commentary(deliver(initial(), "6").data)).source).toBe("model");
+  expect(await allowed("Great shot!")).toBe(true);
+  await expect(allowed("Great shot!")).rejects.toThrow();
+  await expect(allowed("Great shot!")).rejects.toThrow();
+});

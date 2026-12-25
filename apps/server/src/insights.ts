@@ -1,4 +1,4 @@
-import { jsonMode, localURL } from "./local-model";
+import { jsonMode, localURL, parseModelJSON } from "./local-model";
 import { z } from "zod";
 import type { deliver } from "../../../packages/cricket-engine";
 import { players, teams } from "../../../packages/cricket-engine/teams";
@@ -88,7 +88,7 @@ export async function model(
     });
     if (!r.ok) return fail(r.status === 429 ? "rate-limit" : "provider-error");
     const raw = await r.json();
-    return JSON.parse(raw.choices[0].message.content);
+    return parseModelJSON(raw.choices[0].message.content);
   } catch (error) {
     return fail(
       error instanceof Error && error.name === "TimeoutError"

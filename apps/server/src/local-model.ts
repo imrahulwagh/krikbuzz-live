@@ -8,5 +8,17 @@ export function useLocalModel() {
   }
 }
 export function jsonMode(url: string) {
-  return url === localURL ? { response_format: { type: "json_object" } } : {};
+  const format = { response_format: { type: "json_object" } };
+  if (url === localURL) return format;
+  if (url.startsWith("https://api.cloudflare.com/"))
+    return { ...format, chat_template_kwargs: { enable_thinking: false } };
+  return {};
+}
+
+// Accept one JSON document only. Never extract an answer from arbitrary prose.
+export function parseModelJSON(content: unknown) {
+  if (typeof content !== "string") throw new SyntaxError("Missing model text");
+  const text = content.trim();
+  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(text);
+  return JSON.parse(fenced?.[1] ?? text);
 }

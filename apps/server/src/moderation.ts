@@ -1,4 +1,4 @@
-import { jsonMode, localURL } from "./local-model";
+import { jsonMode, localURL, parseModelJSON } from "./local-model";
 import { z } from "zod";
 function normalize(text: string) {
   return text
@@ -69,5 +69,6 @@ export async function allowed(text: string, request = fetch) {
   });
   if (!res.ok) throw Error("Moderation unavailable");
   const raw = response.parse(await res.json()).choices[0].message.content;
-  return z.object({ allow: z.boolean() }).strict().parse(JSON.parse(raw)).allow;
+  return z.object({ allow: z.boolean() }).strict().parse(parseModelJSON(raw))
+    .allow;
 }
