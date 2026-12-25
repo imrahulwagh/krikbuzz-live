@@ -66,3 +66,5 @@ Test cold startup, model classification, chat and replay on the public URL. Idle
 
 ### Neon migration lock timeout
 If Prisma reports P1002 while acquiring pg_advisory_lock, check whether the endpoint is pooled. The Docker startup script uses the matching direct Neon hostname only for prisma migrate deploy. The app keeps DATABASE_URL unchanged. A failed migration prevents startup. If the direct connection also times out, check for a concurrent migration before retrying. Keep advisory locking enabled.
+
+Before starting Prisma Migrate, the container reads the migration history on the direct connection. An exact match of names, SHA-256 checksums and successful completion states allows startup without requesting the migration lock. This verifies recorded history only. It cannot detect manual schema edits. Missing, uncertain or different history goes through normal Prisma deployment with locking enabled.

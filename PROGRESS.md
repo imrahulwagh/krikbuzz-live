@@ -92,3 +92,7 @@ Decoupled Test browser and tab notifications from push subscription lookup. Adde
 ### Render migration startup
 - Deploy 909a097 built successfully but hit P1002 on a PostgreSQL advisory lock via a pooled Neon endpoint. Docker now scopes a direct connection to the migration subprocess.
 - Lint, typecheck, 34 tests and build passed. A stub verified migration arguments, direct hostname and propagation of exit codes 0 and 7. Render and Neon retest pending.
+
+### Verified no-change startup
+- Render 6ac1bd4 reached the direct endpoint but still timed out acquiring lock 72707369. The holder is unknown.
+- Lint, typecheck, 35 tests and build passed. An isolated PostgreSQL test applied both migrations from empty, then verified startup history while a separate transaction held the same advisory lock. Render retest pending.
