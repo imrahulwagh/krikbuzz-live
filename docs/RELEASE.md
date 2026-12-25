@@ -63,3 +63,6 @@ Next I would add durable publication retries, bounded replay and larger reconnec
 Set AI_URL and MODERATION_URL to full OpenAI-compatible chat completions endpoints, AI_MODEL and MODERATION_MODEL to available model IDs and AI_KEY and MODERATION_KEY to provider secrets. Verify free quotas before use. A ball every three seconds alone can require 28,800 calls a day. Chat text and questions can reach these providers. Add a fresh VAPID key pair and subject in service settings for push. Keep CricketData disabled until the exposed credential is replaced.
 
 Test cold startup, model classification, chat and replay on the public URL. Idle sleep pauses simulation. Free cache restarts can clear subscriptions and throttles. Monitor database size and compute usage. This staging configuration cannot guarantee continuous play through January 31.
+
+### Neon migration lock timeout
+If Prisma reports P1002 while acquiring pg_advisory_lock, check whether the endpoint is pooled. The Docker startup script uses the matching direct Neon hostname only for prisma migrate deploy. The app keeps DATABASE_URL unchanged. A failed migration prevents startup. If the direct connection also times out, check for a concurrent migration before retrying. Keep advisory locking enabled.

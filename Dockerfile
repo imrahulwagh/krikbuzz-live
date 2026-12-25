@@ -5,4 +5,4 @@ COPY . .
 RUN npm ci && npx prisma generate && npm run build
 USER node
 EXPOSE 3000
-CMD ["sh","-c","npx prisma migrate deploy && exec node --import tsx apps/server/src/index.ts"]
+CMD ["sh","-c","node --import tsx scripts/migrate.ts && exec node --import tsx apps/server/src/index.ts"]

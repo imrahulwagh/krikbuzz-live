@@ -88,3 +88,7 @@ Decoupled Test browser and tab notifications from push subscription lookup. Adde
 - On 1c81b63 the public feed returned 25 rules deliveries, both stats queries reported invalid-json, unsupported questions were refused, abuse returned 422 and normal chat returned 503.
 - Requested structured Cloudflare responses and handled single fenced JSON replies. Malformed moderation still fails closed. Replaced public configuration instructions with a demo link.
 - Lint, typecheck, 32 tests including mocked Cloudflare replies, and build passed. Redeploy and live verification pending.
+
+### Render migration startup
+- Deploy 909a097 built successfully but hit P1002 on a PostgreSQL advisory lock via a pooled Neon endpoint. Docker now scopes a direct connection to the migration subprocess.
+- Lint, typecheck, 34 tests and build passed. A stub verified migration arguments, direct hostname and propagation of exit codes 0 and 7. Render and Neon retest pending.
