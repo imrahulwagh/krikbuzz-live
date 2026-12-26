@@ -5,6 +5,7 @@ flowchart TD
   API --> DB[(PostgreSQL)]
   Timer[Simulator] --> DB
   Timer --> Redis[(Redis)]
+  Timer --> Hub
   Redis --> Hub[WebSocket hub]
   DB --> Hub
   Hub --> Web
@@ -14,7 +15,7 @@ A user has an Argon2id password hash and a server-assigned role. A JWT identifie
 
 The simulator locks the demo match row and writes the updated snapshot and delivery together. Ball has a composite matchId and seq primary key. The score resets between innings, while the sequence survives match loops. The state JSON includes the current batting order. Prediction stores the unique choice and nullable points. ChatMessage stores accepted messages indexed by match and message ID.
 
-A socket joins the live buffer before the replay query starts. PostgreSQL supplies rows above since in ascending order. The server drains the buffer and discards overlap using the last sent sequence. A gap triggers reconnection. Redis Pub/Sub is transient. A failed publish after commit can delay recovery until the next event. Add an outbox, bounded replay pages and heartbeat checks before scaling. At large fan counts, per-socket memory, repeated serialization, egress and reconnect bursts need measurement.
+A socket joins the live buffer before the replay query starts. PostgreSQL supplies rows above since in ascending order. The server drains the buffer and discards overlap using the last sent sequence. A gap triggers reconnection. Redis Pub/Sub is transient. A failed publish after commit can delay recovery until the next event. Add an outbox and heartbeat checks before scaling. At large fan counts, per-socket memory, repeated serialization, egress and reconnect bursts need measurement.
 
 ## Walkthrough in Hinglish
 - apps/server/src/auth.ts — signup par password hash hota hai. Login ke baad token milta hai. Admin ka role database se verify hota hai.
@@ -99,3 +100,8 @@ erDiagram
 ```
 
 Match holds the latest state and sequence. Ball stores the complete state after a delivery plus its facts, commentary source, timestamp and optional summary. These snapshots simplify replay but consume storage. The prediction identity combines match, cycle, innings, over and user. A leaderboard is a grouped sum of settled points. No separate ranking row can drift from predictions.
+
+### Delivery timing
+After PostgreSQL commits, the writer broadcasts locally and then publishes through Redis. Each process encodes one live frame per broadcast. The cursor drops the writer’s Redis echo. WebSocket history uses 128-row pages, shares concurrent reads at the same cursor and clears pending read references on live broadcasts. HTTP history still returns all requested rows.
+
+The contract test reports the original first-five window (initialMaxMs), which can include replay during TLS setup. It checks ordering throughout. Once every client has received a live delivery it measures the same next five sequences for all 50 connections. Every one must arrive in less than 1,000 ms. Replay runs before timing assertions so latency failures preserve reconnect diagnostics. Absolute latency compares database and client wall clocks. Synchronize both before testing.

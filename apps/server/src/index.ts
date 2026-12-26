@@ -105,7 +105,9 @@ async function writeDelivery() {
     { maxWait: 5000, timeout: 5000 },
   );
   if (row) {
-    await cache.publish("demo:balls", JSON.stringify(message(row)));
+    const ball = message(row);
+    broadcast(ball);
+    await cache.publish("demo:balls", JSON.stringify(ball));
     schedule(row.seq, row.data as Delivery);
     void notifyWicket(row.seq, row.data as Delivery).catch(() =>
       log.warn("Wicket alerts unavailable"),
@@ -130,19 +132,42 @@ const clients = new Map<
   WebSocket,
   { last: number; replay: boolean; queue: Event[] }
 >();
-function send(ws: WebSocket, event: Event, replayed = false) {
+function broadcast(event: Event) {
+  pages.clear(); // New connections must not join reads predating this commit.
+  const encoded = JSON.stringify({ ...event, replayed: false });
+  for (const ws of clients.keys()) send(ws, event, false, encoded);
+}
+function send(ws: WebSocket, event: Event, replayed = false, encoded?: string) {
   const c = clients.get(ws);
-  if (!c || event.seq <= c.last) return;
+  if (!c || ws.readyState !== WebSocket.OPEN || event.seq <= c.last) return;
   if (c.replay) {
     c.queue.push(event);
     return;
   }
   if (event.seq !== c.last + 1 || ws.bufferedAmount > 4000000)
     return ws.close(1013, "Reconnect with last seq");
-  ws.send(JSON.stringify({ ...event, replayed }));
+  ws.send(encoded ?? JSON.stringify({ ...event, replayed }));
   c.last = event.seq;
 }
-hub.on("connection", (ws, req) => {
+// Share only active reads. A later connection must see a fresh snapshot.
+const pages = new Map<number, Promise<ReturnType<typeof message>[]>>();
+function replayPage(since: number) {
+  const existing = pages.get(since);
+  if (existing) return existing;
+  const result = db.ball
+    .findMany({
+      where: { matchId, seq: { gt: since } },
+      orderBy: { seq: "asc" },
+      take: 128,
+    })
+    .then((rows) => rows.map(message))
+    .finally(() => {
+      if (pages.get(since) === result) pages.delete(since);
+    });
+  pages.set(since, result);
+  return result;
+}
+hub.on("connection", async (ws, req) => {
   const p = new URL(req.url!, "http://localhost").searchParams;
   const last = Number(p.get("since") ?? 0);
   if (p.get("matchId") !== matchId || !Number.isSafeInteger(last) || last < 0)
@@ -152,14 +177,31 @@ hub.on("connection", (ws, req) => {
   ws.on("close", () => clients.delete(ws));
   ws.on("error", () => ws.terminate());
   // Register before reading so a delivery committed during replay cannot be lost.
-  history(last)
-    .then((rows) => {
-      c.replay = false;
-      for (const row of rows) send(ws, message(row), true);
-      for (const item of c.queue) send(ws, item);
-      c.queue = [];
-    })
-    .catch(() => ws.close(1011));
+  try {
+    // Use a separate cursor for history. Live events queue until the final page.
+    let cursor = last;
+    while (ws.readyState === WebSocket.OPEN) {
+      const page = await replayPage(cursor);
+      for (const ball of page) {
+        if (ws.readyState !== WebSocket.OPEN) return;
+        if (ball.seq !== cursor + 1) return ws.close(1013, "Replay gap");
+        if (ws.bufferedAmount > 1000000) {
+          await new Promise<void>((resolve, reject) =>
+            ws.send(JSON.stringify({ ...ball, replayed: true }), (err) =>
+              err ? reject(err) : resolve(),
+            ),
+          );
+        } else ws.send(JSON.stringify({ ...ball, replayed: true }));
+        c.last = cursor = ball.seq;
+      }
+      if (page.length < 128) break;
+    }
+    c.replay = false;
+    for (const event of c.queue) send(ws, event);
+    c.queue = [];
+  } catch {
+    ws.close(1011);
+  }
 });
 await cache.connect();
 const sub = cache.duplicate();
@@ -171,8 +213,7 @@ await sub.subscribe(["demo:chat", "demo:insights"], (raw) => {
       ws.send(raw);
 });
 await sub.subscribe("demo:balls", (raw) => {
-  const event = JSON.parse(raw);
-  for (const ws of clients.keys()) send(ws, event);
+  broadcast(JSON.parse(raw));
 });
 await db.match.upsert({
   where: { id: matchId },

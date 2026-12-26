@@ -96,3 +96,8 @@ Decoupled Test browser and tab notifications from push subscription lookup. Adde
 ### Verified no-change startup
 - Render 6ac1bd4 reached the direct endpoint but still timed out acquiring lock 72707369. The holder is unknown.
 - Lint, typecheck, 35 tests and build passed. An isolated PostgreSQL test applied both migrations from empty, then verified startup history while a separate transaction held the same advisory lock. Render retest pending.
+
+### Public latency investigation
+- Windows against cb055e3 received 250/250 messages, maximum 1297 ms in the original window. This failed the threshold. A separate 502 was reported. Subsequent public HTTP checks returned 200 and demo sequence advanced from 1293 to 1387. Cause of the 502 is unknown.
+- Broadcast locally after commit, share in-flight replay reads, and page WebSocket history. Report initial and connected windows separately with a strict sub-second check for all connected deliveries. See ARCHITECTURE.md for measurement details.
+- Lint, typecheck, 35 unit tests and production build passed. Local PostgreSQL and Redis with two server processes passed auth, 50 clients, initial max 25 ms, 250 live deliveries (p95 25 ms, max 31 ms), and replay handoff. Public retest pending.
