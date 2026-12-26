@@ -105,3 +105,7 @@ Decoupled Test browser and tab notifications from push subscription lookup. Adde
 ### Public verification · 26 December 2026 · 659585e
 - Windows client against Render. First connected window measured 1168–1417 ms. After Windows reported a successful clock sync the same test passed with 50 clients and 250 ordered live deliveries. Minimum 114 ms, p95 and maximum 265 ms. Initial window maximum 1551 ms. All clients receiving by 1940 ms. Authentication, permissions and replay handoff passed. Wall-clock offsets can affect the measurements. A single pass does not guarantee future latency.
 - Public prediction race accepted one of eight submissions, rejected seven with HTTP 409 and credited three points on the leaderboard. The authenticated alerts endpoint returned no public key. Closed-tab push remains unverified.
+
+### Production bonus evidence · 26 December
+- Windows screenshots show two Chrome wicket notifications from the Render origin with only New Tab visible, and a separate Brave local test in Tab only mode. Browser exit was not tested.
+- Public JS contains saved-score and voice controls. Service worker and manifest returned HTTP 200. Live microphone and offline reload on the public origin still need device confirmation. Lint, types, 35 unit tests and build passed.

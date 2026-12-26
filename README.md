@@ -12,7 +12,7 @@ Follow a looping T20 between Mumbai Waves and Pune Falcons. Watch each delivery,
 | Auth, scoring, replay, predictions and chat | Tested locally. The demo emits approximately every two seconds. |
 | AI | Local Ollama smoke tests passed. Overloaded or unavailable inference can produce rules commentary. |
 | Redis fan-out | Two local processes, 50 clients, 250 live messages plus replay. Windows to Render after time sync: 250 live messages, maximum 265 ms. Initial window maximum 1551 ms. |
-| Bonuses | Offline reload and Windows wicket notifications observed. Voice tested with simulated input. Closed-tab delivery pending. |
+| Bonuses | Offline reload and Windows wicket notifications observed. Voice tested with simulated input. Production Chrome wicket banners observed with the demo tab closed. Brave showed the tab-only test. |
 | Hosting | Render Free, Neon PostgreSQL and Render Key Value. Cold starts can delay first access. |
 
 ## Local setup on Windows

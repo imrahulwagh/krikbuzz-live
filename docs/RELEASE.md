@@ -1,6 +1,6 @@
 # Release review · 26 December 2026
 
-**[Public demo](https://krikbuzz-live-3noj.onrender.com/#demo) deployed at 659585e. Production push setup pending.** The challenge deadline is 27 December at 11:59 PM IST. The submitted link must remain available through 31 January. Confirm both links before submission because the form locks them.
+**[Public demo](https://krikbuzz-live-3noj.onrender.com/#demo) deployed at 556e8b7. Windows Chrome received production wicket alerts with the demo tab closed.** The challenge deadline is 27 December at 11:59 PM IST. The submitted link must remain available through 31 January. Confirm both links before submission because the form locks them.
 
 ## Contract map
 
@@ -68,3 +68,9 @@ Test cold startup, model classification, chat and replay on the public URL. Idle
 If Prisma reports P1002 while acquiring pg_advisory_lock, check whether the endpoint is pooled. The Docker startup script uses the matching direct Neon hostname only for prisma migrate deploy. The app keeps DATABASE_URL unchanged. A failed migration prevents startup. If the direct connection also times out, check for a concurrent migration before retrying. Keep advisory locking enabled.
 
 Before starting Prisma Migrate, the container reads the migration history on the direct connection. An exact match of names, SHA-256 checksums and successful completion states allows startup without requesting the migration lock. This verifies recorded history only. It cannot detect manual schema edits. Missing, uncertain or different history goes through normal Prisma deployment with locking enabled.
+
+## Two-minute bonus walkthrough
+
+1. Open the public demo in regular Chrome and sign in. Wait for the score to change. Under Ask the match, choose Voice question, allow microphone access, say “How many sixes?” and check the transcript. Press Ask and show the answer and delivery number.
+2. Note the score, turn off Wi-Fi briefly and use a normal reload. Show the Saved demo score label, time and batting card. Reconnect and wait for Live and newer deliveries. A first visit requires connectivity.
+3. With Wicket alerts On, close the demo tab while leaving Chrome open. Show a wicket notification from the public origin and select it to reopen the demo. Tab only requires the page to stay open. Test browser checks local display only.
