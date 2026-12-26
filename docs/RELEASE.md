@@ -1,6 +1,6 @@
-# Release review · 25 December 2026
+# Release review · 26 December 2026
 
-**Decision: local demo ready for rehearsal. Public release pending.** The challenge deadline is 27 December at 11:59 PM IST. The submitted link must remain available through 31 January. Confirm both links before submission because the form locks them.
+**[Public demo](https://krikbuzz-live-3noj.onrender.com/#demo) deployed at 659585e. Production push setup pending.** The challenge deadline is 27 December at 11:59 PM IST. The submitted link must remain available through 31 January. Confirm both links before submission because the form locks them.
 
 ## Contract map
 

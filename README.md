@@ -1,6 +1,8 @@
 # Krikbuzz Live
 Follow a looping T20 between Mumbai Waves and Pune Falcons. Watch each delivery, predict the next over, chat, and ask questions grounded in the current innings. The optional real-match feed has separate coverage.
 
+[Watch the public demo](https://krikbuzz-live-3noj.onrender.com/#demo)
+
 [Architecture](ARCHITECTURE.md) · [20-minute walkthrough](docs/WALKTHROUGH.md) · [Release checklist and API](docs/RELEASE.md) · [Test history](PROGRESS.md)
 
 **Already set up on Windows?** Start Docker Desktop, wait for the engine, then run `npm run local` from the project root. Open [Live demo](http://localhost:3000/#demo). Leave the terminal open. First-time setup follows.
@@ -9,9 +11,9 @@ Follow a looping T20 between Mumbai Waves and Pune Falcons. Watch each delivery,
 | --- | --- |
 | Auth, scoring, replay, predictions and chat | Tested locally. The demo emits approximately every two seconds. |
 | AI | Local Ollama smoke tests passed. Overloaded or unavailable inference can produce rules commentary. |
-| Redis fan-out | Two local processes, 50 clients, 250 live messages plus replay. Public latency pending. |
+| Redis fan-out | Two local processes, 50 clients, 250 live messages plus replay. Windows to Render after time sync: 250 live messages, maximum 265 ms. Initial window maximum 1551 ms. |
 | Bonuses | Offline reload and Windows wicket notifications observed. Voice tested with simulated input. Closed-tab delivery pending. |
-| Hosting | Local only. No public URL verified. |
+| Hosting | Render Free, Neon PostgreSQL and Render Key Value. Cold starts can delay first access. |
 
 ## Local setup on Windows
 Use Node 24, npm and Docker Desktop with Linux containers. For a fresh clone with no .env, run these PowerShell commands from the project root. The following starts rules mode. For local AI, stop the server, run `npm run ai:setup` once, then `npm run local`.
