@@ -109,3 +109,7 @@ Decoupled Test browser and tab notifications from push subscription lookup. Adde
 ### Production bonus evidence · 26 December
 - Windows screenshots show two Chrome wicket notifications from the Render origin with only New Tab visible, and a separate Brave local test in Tab only mode. Browser exit was not tested.
 - Public JS contains saved-score and voice controls. Service worker and manifest returned HTTP 200. Live microphone and offline reload on the public origin still need device confirmation. Lint, types, 35 unit tests and build passed.
+
+### Public offline and voice checks · 26 December
+- Windows Chrome showed a saved match 11 score of 83/4 at 13.2 overs while reconnecting. Live mode resumed at 103/5 at 16.2 overs. A Chrome notification also showed the wicket at 101/5.
+- Voice input transcribed “how many sixes” and the answer cited match 12, innings 1, delivery 2880. A separate read of the public balls API confirmed four sixes at sequences 2864, 2865, 2867 and 2876 in the 22 deliveries from 2859 through 2880. This verifies the answer. The screenshot alone cannot identify which intent classifier ran.

@@ -66,3 +66,9 @@ Propose pre-serialized messages, bounded replay pages, shared recent history, he
 | What did AI help you build? | Describe Codex assistance honestly, show the tests you ran and explain one bug you independently verified. |
 
 Finish by showing [the release evidence](../PROGRESS.md) and stating exactly which checks were local.
+
+## A real example for the walkthrough
+
+When I asked “how many sixes” by voice, Chrome transcribed it and let me check the text before sending. The answer showed four at delivery 2880. To check it, I filtered match 12, first innings, up to that sequence. Deliveries 2864, 2865, 2867 and 2876 were sixes. The sequence matters because a live answer can become outdated by the time a judge checks it.
+
+Hinglish rehearsal — Voice se question text mein aata hai. Model question ka intent samajhta hai. Count hum stored balls se nikalte hain. Agar model available nahi hai, supported questions ke liye rules bhi hain. Answer ke saath delivery number dikhate hain taaki baad mein bhi verify kar sakein.
